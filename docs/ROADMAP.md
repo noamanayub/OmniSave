@@ -10,14 +10,15 @@ This roadmap tracks completed milestones and upcoming features. Contributors are
 - Collision-free filenames, real-time progress and calculated ETA, Light/Dark studio themes, and smooth UI animations.
 - Automated CI, Windows desktop release builds, and PR Security & Rules Bot.
 
-## v1.1 (Multi-Platform Expansion)
-- TikTok video and audio studio (`src/features/tiktok/`, `src-tauri/src/tiktok/`).
-- Instagram Reels, posts, and profile art downloader (`src/features/instagram/`).
-- X / Twitter video and media downloader (`src/features/x-twitter/`).
-- Playlist and batch queue downloading with pause/resume support.
+## v1.1 (Instagram Studio & Core Upgrades, Released)
+- Full **Instagram Studio** (`src/features/instagram/`, `src-tauri/src/instagram/`): Reels + Reel Cover downloads, single and carousel Posts, Captions (copy / `.txt`), Profile DP, complete multi-line Bio, business Bio Links, public emails/phones, Live Stories, and Highlights.
+- Direct **in-app Instagram Login** with local session cookies for accessing Stories, Highlights, and private accounts you follow.
+- Shared `UrlSearchBar` and colored Venom `PageTabs` consistency across platforms, automatic local preview caching in `VideoPlayer`, UTF-8 `yt-dlp` playback recovery, and **Lenis** smooth scrolling.
 
-## v1.2 (More Platforms & Cross-Platform Builds)
-- LinkedIn, Reddit, Twitch clips/VODs, Vimeo, Facebook, and Pinterest integrations.
+## v1.2 (Multi-Platform Expansion & Cross-Platform Builds)
+- TikTok video and audio studio (`src/features/tiktok/`, `src-tauri/src/tiktok/`).
+- X (Twitter), Facebook, Snapchat, LinkedIn, Reddit, Twitch, Vimeo, Pinterest, Threads, and Dailymotion studios.
+- Playlist and batch queue downloading with pause/resume support.
 - macOS (`.dmg`) and Linux (`.AppImage` / `.deb`) automated GitHub Release builds.
 - Built-in `yt-dlp` one-click updater inside Settings.
 

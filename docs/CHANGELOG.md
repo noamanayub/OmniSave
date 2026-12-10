@@ -2,6 +2,21 @@
 
 All notable changes to **OmniSave** are documented in this file.
 
+## [1.1.0] - 2026-12-10
+
+### Added
+- Full **Instagram Studio** supporting Reels (with Reel Cover image preview and JPG/PNG/WEBP/AVIF export), single and carousel Posts, Captions (copy and `.txt` export), Profile DP, complete Bio with labeled business links, public emails, phone numbers, account details, Live Stories, and Highlights.
+- Direct **in-app Instagram Login** window with local Netscape session storage (`%LOCALAPPDATA%\OmniSave\sessions`) for downloading Stories, Highlights, and private accounts you follow.
+- Shared `UrlSearchBar` component and consistent colored Venom `PageTabs` across YouTube and Instagram studios.
+- Automatic local video preview caching (`prepare_remote_video_preview`) and thumbnail overlay in `VideoPlayer`.
+- **Lenis** smooth scrolling across the sidebar, main canvas, and right panel.
+- Redesigned Offline Models 3-pocket cards and unified Coming Soon hero across upcoming platforms.
+
+### Fixed
+- Forced UTF-8 stdio (`PYTHONUTF8=1`) and disk path recovery so downloaded YouTube videos with non-ASCII titles play reliably from Download Activity.
+- Selected progressive combined MP4 streams for Instagram Reels when `yt-dlp` returns DASH `requested_formats` without a top-level `url`.
+- Prioritized built-in Instagram session cookies over Windows-locked browser cookie databases and surfaced clear browser error guidance.
+
 ## [1.0.0] - 2026-12-10
 
 ### Added

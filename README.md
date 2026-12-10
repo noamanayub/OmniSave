@@ -5,47 +5,46 @@
 [![Rust](https://img.shields.io/badge/Backend-Rust%20%2B%20Tauri%20v2-orange.svg)](src-tauri)
 [![React](https://img.shields.io/badge/Frontend-React%2019%20%2B%20TypeScript-blue.svg)](src)
 
-Fast, native desktop media studio built with **Rust**, **Tauri v2**, **React 19**, **TypeScript**, and **Tailwind CSS v4**. Preview, watch, listen to, and download videos, Shorts, live streams, high-fidelity audio, silent video, thumbnails, and channel artwork, with a native Rust backend ready for future offline AI models.
+Fast, native desktop media studio built with **Rust**, **Tauri v2**, **React 19**, **TypeScript 7**, **Tailwind CSS v4**, and **Vite 8**. Preview, watch, listen to, and download media from **YouTube** and **Instagram** (videos, Shorts, Reels, live streams, posts, carousels, stories, highlights, high-fidelity audio, silent video, thumbnails, reel covers, profile DPs, banners, and public bio/contact info), with a native Rust backend ready for future offline AI models.
 
-[Wiki & Guides](docs/wiki/Home.md) | [Public Roadmap](docs/ROADMAP.md) | [Releases](https://github.com/noamanayub/OmniSave/releases) | [Contributing](CONTRIBUTING.md) | [Report a Bug](https://github.com/noamanayub/OmniSave/issues/new/choose)
+[Public Roadmap](docs/ROADMAP.md) | [Changelog](docs/CHANGELOG.md) | [Releases](https://github.com/noamanayub/OmniSave/releases) | [Contributing](CONTRIBUTING.md) | [Report a Bug](https://github.com/noamanayub/OmniSave/issues/new/choose)
 
 ## Supported Platforms
 
 | Platform | Status | Capabilities |
 | :--- | :--- | :--- |
 | **YouTube** | Ready | 4K MP4 + AAC audio, Shorts, Live DVR, MP3/M4A/OPUS/WAV/FLAC, Video Only, Thumbnails, Channel DP & Banner |
-| **TikTok, Instagram, X/Twitter** | Planned (v1.1) | Open for contributors (see [docs/ROADMAP.md](docs/ROADMAP.md)) |
-| **LinkedIn, Reddit, Twitch, Vimeo, Facebook, Pinterest** | Planned (v1.2) | Open for contributors (see [docs/wiki/Adding-a-New-Platform.md](docs/wiki/Adding-a-New-Platform.md)) |
+| **Instagram** | Ready | Reels + Cover Image, Single & Carousel Posts, Captions (.txt / copy), Profile DP, Full Bio + Business Links/Emails/Phones, Live Stories, Highlights, In-App Instagram Login (for private accounts you follow) |
+| **TikTok, X (Twitter), Facebook, Snapchat** | Planned (v1.2) | Open for contributors (see [docs/ROADMAP.md](docs/ROADMAP.md)) |
+| **LinkedIn, Reddit, Twitch, Vimeo, Pinterest, Threads, Dailymotion** | Planned (v1.2) | Open for contributors (see [CONTRIBUTING.md](CONTRIBUTING.md)) |
 | **Offline Local AI (Whisper, Candle, ONNX)** | Host Ready (v2.0) | Extensible Rust `LocalModelRegistry` ready for local weights |
 
 ## Key Features
 
-- **Complete Video + Audio Downloads**: Download long videos, Shorts, and live streams up to 4K in MP4, MKV, or WEBM. FFmpeg automatically combines video with universal 192 kbps AAC audio (`-c:v copy -c:a aac -movflags +faststart`) so every saved MP4 plays with sound across Windows, macOS, mobile, and browsers.
-- **Music & Audio Extraction**: Export clean audio in MP3, M4A, OPUS, WAV, or FLAC with optional embedded cover artwork and track metadata.
-- **Silent Video (Video Only)**: Download video-only streams with audio stripped cleanly (`-an`).
-- **Live Stream Recording**: Capture live streams directly from the Video + Audio tab with optional DVR recording from the beginning (`--live-from-start`) and instant stop control.
-- **Thumbnails, Channel DP & Banner Viewer**: Inspect and zoom full-resolution video thumbnails, channel profile pictures (DP), and channel banners, and convert them natively in Rust to JPG, PNG, WEBP, or AVIF.
-- **Built-in Media Players**: Watch online previews or play downloaded local files directly inside the app with custom playback controls, waveform audio player, and full-screen image lightbox.
+- **YouTube Studio**: Download long videos, Shorts, and live streams up to 4K in MP4, MKV, or WEBM. FFmpeg automatically combines video with universal 192 kbps AAC audio (`-c:v copy -c:a aac -movflags +faststart`) so every saved MP4 plays with sound across Windows, macOS, mobile, and browsers. Also supports MP3/M4A/OPUS/WAV/FLAC audio extraction, silent video (`-an`), DVR live capture (`--live-from-start`), and full-resolution Thumbnails, Channel DP, and Channel Banners (JPG, PNG, WEBP, AVIF).
+- **Instagram Studio**: Preview and download Reels (with full audio and Reel Cover image in JPG/PNG/WEBP/AVIF), single and multi-item Carousel Posts, Captions (copy or save as `.txt`), Profile DP, complete multi-line Bio, business Bio Links (with titles), public emails, phone numbers, and account details.
+- **Direct In-App Instagram Login**: Sign in once inside OmniSave's native login window (cookies stored locally in `%LOCALAPPDATA%\OmniSave\sessions` and never committed) to unlock Live Stories, Highlights, and private accounts that your Instagram account follows without relying on locked browser cookie databases.
+- **Built-in Media Players**: Watch online previews (with automatic local preview caching when CDNs restrict direct WebView streaming) or play downloaded local files directly inside the app with custom playback controls, waveform audio player, and full-screen image lightbox.
 - **Collision-Free Filenames & Real-Time Progress**: Automatic quality/mode tags and numbering (`(2)`, `(3)`) prevent overwrite clashes, paired with live percentage, speed, and calculated ETA updates.
-- **Light & Dark Studio Themes**: Crisp Light Mode (blue accent) and Dark Mode (inverted black/white with red accent), smooth inertia scrolling, and fluid UI animations.
+- **Light & Dark Studio Themes**: Crisp Light Mode (blue accent) and Dark Mode (inverted black/white with red accent), Venom liquid-ink filter tabs, Lenis smooth scrolling, and fluid UI animations.
 - **Offline AI Ready**: Native Rust `LocalModelRegistry` (`src-tauri/src/offline_models/ai_runtime.rs`) prepared for future local Whisper, Candle, and ONNX Runtime models with zero cloud dependencies.
 
 ## Architecture Overview
 
 ```text
 +-------------------------------------------------------------------+
-|  Frontend (React 19 + TypeScript + Tailwind CSS v4 + Vite 6)      |
-|  - Three-column desktop studio UI (Light & Dark Mode)             |
-|  - Built-in Video Player, Audio Player, and Image Viewer          |
-|  - Live Download Activity queue via Tauri Events                  |
+|  Frontend (React 19 + TypeScript 7 + Tailwind CSS v4 + Vite 8)    |
+|  - Three-column desktop studio UI (YouTube & Instagram Studios)   |
+|  - Shared PageTabs, UrlSearchBar, Video/Audio/Image Players       |
+|  - Lenis smooth scrolling & Live Download Activity via Events     |
 +---------------------------------+---------------------------------+
                                   | Tauri v2 IPC (Commands & Events)
 +---------------------------------v---------------------------------+
 |  Native Rust Backend (src-tauri, Tokio Async Runtime)             |
-|  - URL classifier & metadata extractor (yt-dlp JSON)              |
+|  - YouTube & Instagram extractors, Stories/Highlights & Login     |
 |  - Mode-strict download orchestrator & FFmpeg AAC muxer           |
 |  - Native Rust image converter (JPG, PNG, WEBP, AVIF)             |
-|  - Local file authorization & Offline AI model host               |
+|  - Local file & remote preview cache + Offline AI model host      |
 +-------------------------------------------------------------------+
 ```
 
@@ -169,19 +168,21 @@ Then open `http://localhost:1420`. *(Note: actual link loading, downloads, and l
 ## Project Structure
 
 ```text
-docs/                         # Planning phases, architecture notes, and DONT_DO.md guardrails
+docs/                         # Architecture notes, roadmap, changelog, and DONT_DO.md guardrails
 public/                       # Static assets and brand SVG/card imagery
 src/
   features/youtube/           # YouTube Studio, options panel, hooks, and showcase cards
+  features/instagram/         # Instagram Studio, options panel, stories/highlights view, and deck hero
   features/offline-models/    # Offline AI model slot management UI
-  shared/components/          # VideoPlayer, AudioPlayer, ImageViewer, Sidebar, DownloadsPanel
-  shared/hooks/               # Smooth inertia scroll hook
+  shared/components/          # PageTabs, UrlSearchBar, VideoPlayer, AudioPlayer, ImageViewer, Sidebar, DownloadsPanel
+  shared/hooks/               # Lenis smooth scroll hook
   shared/services/            # Tauri v2 IPC bridge
   shared/types/               # TypeScript media & download types
   shared/utils/               # Formatters and user-friendly error mapping
 src-tauri/
-  src/commands.rs             # Tauri IPC commands
+  src/commands.rs             # Tauri IPC commands (media, downloads, Instagram login, preview cache)
   src/youtube/extractor.rs    # YouTube metadata, format matrix, and channel art resolver
+  src/instagram/              # Instagram extractor, in-app session manager, stories & highlights engine
   src/shared/downloader.rs    # Async yt-dlp + FFmpeg AAC muxer and live progress parser
   src/shared/image_assets.rs  # Native Rust JPG/PNG/WEBP/AVIF converter
   src/shared/binaries.rs      # Automatic yt-dlp and FFmpeg PATH/WinGet resolver
