@@ -18,9 +18,10 @@ export const VIDEO_CONTAINERS: Array<{ id: string; label: string }> = [
   { id: "webm", label: "WEBM" },
 ];
 
-export const MODE_TABS: Array<{ id: StudioModeTab; label: string; icon: typeof Film }> = [
-  { id: "video_with_audio", label: "Video + Audio", icon: Film },
-  { id: "audio_only", label: "Music & Audio", icon: Music },
-  { id: "video_only", label: "Video Only", icon: VolumeX },
-  { id: "images", label: "Thumbnails", icon: ImageIcon },
+// Venom ink colors match the YouTube Studio showcase cards.
+export const MODE_TABS: Array<{ id: StudioModeTab; label: string; icon: typeof Film; color: string }> = [
+  { id: "video_with_audio", label: "Video + Audio", icon: Film, color: "#134E5E" },
+  { id: "audio_only", label: "Music & Audio", icon: Music, color: "#E11D2E" },
+  { id: "video_only", label: "Video Only", icon: VolumeX, color: "#111A2E" },
+  { id: "images", label: "Thumbnails", icon: ImageIcon, color: "#1E6BFF" },
 ];

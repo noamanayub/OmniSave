@@ -6,6 +6,8 @@ export interface PageTab<T extends string> {
   id: T;
   label: string;
   icon: LucideIcon;
+  /** Optional Venom ink color for this tab; omit for the default black/white. */
+  color?: string;
 }
 
 interface Props<T extends string> {
@@ -16,6 +18,7 @@ interface Props<T extends string> {
 
 /** Segmented navbar tabs with a smooth Venom liquid-ink active pill transfer. */
 export function PageTabs<T extends string>({ tabs, active, onSelect }: Props<T>) {
+  const activeColor = tabs.find((t) => t.id === active)?.color;
   return (
     <nav
       className="min-w-0 overflow-x-auto rounded-full bg-[var(--surface-card)] p-1 shadow-[0_6px_16px_rgba(15,15,15,0.05)]"
@@ -23,6 +26,7 @@ export function PageTabs<T extends string>({ tabs, active, onSelect }: Props<T>)
     >
       <VenomOptionGroup
         activeKey={active}
+        blobColor={activeColor}
         pillRadiusClass="rounded-full"
         className="flex flex-nowrap items-center gap-1"
       >
@@ -42,7 +46,9 @@ export function PageTabs<T extends string>({ tabs, active, onSelect }: Props<T>)
                 <span
                   className={`relative z-20 flex items-center gap-1.5 transition-colors duration-500 ${
                     isActive
-                      ? "text-white dark:text-[#0F0F0F]"
+                      ? tab.color
+                        ? "text-white"
+                        : "text-white dark:text-[#0F0F0F]"
                       : "text-[var(--text-secondary)] hover:text-[#0F0F0F] dark:hover:text-white"
                   }`}
                 >

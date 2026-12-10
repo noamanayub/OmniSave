@@ -13,6 +13,8 @@ interface VenomOptionGroupProps {
   className?: string;
   pillRadiusClass?: string;
   blobClassName?: string;
+  /** Optional ink color; changes blend while the blob flows to the new option. */
+  blobColor?: string;
   children: (register: (key: string) => (el: HTMLButtonElement | null) => void) => ReactNode;
 }
 
@@ -25,6 +27,7 @@ export function VenomOptionGroup({
   className = "",
   pillRadiusClass = "rounded-xl",
   blobClassName = "bg-[#0F0F0F] dark:bg-white",
+  blobColor,
   children,
 }: VenomOptionGroupProps) {
   const rawId = useId();
@@ -32,7 +35,9 @@ export function VenomOptionGroup({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const buttonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const prevKeyRef = useRef<string>(activeKey);
-  const [shouldAnimate, setShouldAnimate] = useState(false);
+  const leadRef = useRef<HTMLSpanElement | null>(null);
+  const tailRef = useRef<HTMLSpanElement | null>(null);
+  const prevRef = useRef<{ rect: Rect; color?: string } | null>(null);
 
   const [rect, setRect] = useState<Rect>({
     left: 0,
@@ -45,31 +50,86 @@ export function VenomOptionGroup({
   const measure = useCallback(() => {
     const el = buttonRefs.current[activeKey];
     const container = containerRef.current;
-    if (!el || !container) return;
+    if (!el || !container) return null;
     const elRect = el.getBoundingClientRect();
     const cRect = container.getBoundingClientRect();
-    setRect({
+    const next: Rect = {
       left: elRect.left - cRect.left + container.scrollLeft,
       top: elRect.top - cRect.top + container.scrollTop,
       width: elRect.width,
       height: elRect.height,
       ready: true,
-    });
+    };
+    setRect(next);
+    return next;
   }, [activeKey]);
 
   useLayoutEffect(() => {
     const keyChanged = prevKeyRef.current !== activeKey;
     prevKeyRef.current = activeKey;
-    setShouldAnimate(keyChanged);
-    measure();
-  }, [activeKey, measure]);
+    const next = measure();
+    const prev = prevRef.current;
+    if (!next) return;
+    prevRef.current = { rect: next, color: blobColor };
+
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (!keyChanged || !prev || reduceMotion || !leadRef.current || !tailRef.current) return;
+
+    const box = (r: Pick<Rect, "left" | "top" | "width" | "height">) => ({
+      transform: `translate3d(${r.left}px, ${r.top}px, 0)`,
+      width: `${r.width}px`,
+      height: `${r.height}px`,
+    });
+    const from = prev.rect;
+    const withColor = (frame: Keyframe, color?: string) =>
+      prev.color && blobColor ? { ...frame, backgroundColor: color } : frame;
+
+    // Lead blob: stretches across both options (thinning like pulled ink), then snaps into the new one.
+    const spanLeft = Math.min(from.left, next.left);
+    const spanRight = Math.max(from.left + from.width, next.left + next.width);
+    const thinH = Math.min(from.height, next.height) * 0.78;
+    const midTop = (from.top + next.top) / 2 + (Math.max(from.height, next.height) - thinH) / 2;
+    leadRef.current.getAnimations().forEach((a) => a.cancel());
+    leadRef.current.animate(
+      [
+        withColor({ ...box(from), offset: 0 }, prev.color),
+        withColor({ ...box({ left: spanLeft, top: midTop, width: spanRight - spanLeft, height: thinH }), offset: 0.42 }, blobColor),
+        withColor({ ...box(next), offset: 1 }, blobColor),
+      ],
+      { duration: 640, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    );
+
+    // Tail blob: keeps the old color, turns translucent and drips over late to form the liquid bridge.
+    const midW = Math.min(from.width, next.width) * 0.55;
+    tailRef.current.getAnimations().forEach((a) => a.cancel());
+    tailRef.current.animate(
+      [
+        withColor({ ...box(from), opacity: 0.9, offset: 0 }, prev.color),
+        withColor(
+          {
+            ...box({
+              left: (from.left + from.width / 2 + next.left + next.width / 2) / 2 - midW / 2,
+              top: midTop,
+              width: midW,
+              height: thinH,
+            }),
+            opacity: 0.45,
+            offset: 0.55,
+          },
+          prev.color,
+        ),
+        withColor({ ...box(next), opacity: 1, offset: 1 }, blobColor),
+      ],
+      { duration: 860, delay: 70, fill: "backwards", easing: "cubic-bezier(0.32, 1.12, 0.38, 1)" },
+    );
+  }, [activeKey, measure, blobColor]);
 
   useEffect(() => {
     const node = containerRef.current;
     if (!node || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
-      setShouldAnimate(false);
-      measure();
+      const next = measure();
+      if (next && prevRef.current) prevRef.current.rect = next;
     });
     observer.observe(node);
     return () => observer.disconnect();
@@ -108,33 +168,33 @@ export function VenomOptionGroup({
       >
         {/* Lead symbiote blob: only animates when user clicks a different option */}
         <span
+          ref={leadRef}
           className={`absolute left-0 top-0 ${pillRadiusClass} ${blobClassName} ${
             !rect.ready
               ? "opacity-0"
-              : shouldAnimate
-                ? "transition-[transform,width,height] duration-[560ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
-                : "transition-none"
+              : ""
           }`}
           style={{
             width: `${rect.width}px`,
             height: `${rect.height}px`,
             transform: `translate3d(${rect.left}px, ${rect.top}px, 0)`,
+            backgroundColor: blobColor,
           }}
         />
 
         {/* Trailing symbiote blob: pulls away slower to create the liquid Venom bridge */}
         <span
+          ref={tailRef}
           className={`absolute left-0 top-0 ${pillRadiusClass} ${blobClassName} ${
             !rect.ready
               ? "opacity-0"
-              : shouldAnimate
-                ? "transition-[transform,width,height] duration-[780ms] delay-[65ms] ease-[cubic-bezier(0.32,1.12,0.38,1)]"
-                : "transition-none"
+              : ""
           }`}
           style={{
             width: `${rect.width}px`,
             height: `${rect.height}px`,
             transform: `translate3d(${rect.left}px, ${rect.top}px, 0)`,
+            backgroundColor: blobColor,
           }}
         />
       </div>
