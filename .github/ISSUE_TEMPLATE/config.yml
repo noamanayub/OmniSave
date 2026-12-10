@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Project Roadmap
-    url: https://github.com/noamanayub/OmniSave/blob/main/ROADMAP.md
+    url: https://github.com/noamanayub/OmniSave/blob/main/docs/ROADMAP.md
     about: Check planned platforms, features, and offline AI milestones.
   - name: Contributing Guide
     url: https://github.com/noamanayub/OmniSave/blob/main/CONTRIBUTING.md

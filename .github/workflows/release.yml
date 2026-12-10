@@ -53,7 +53,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: "OmniSave v__VERSION__"
-          releaseBody: "See CHANGELOG.md for full release notes and assets below for installation."
+          releaseBody: "See docs/CHANGELOG.md for full release notes and assets below for installation."
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}

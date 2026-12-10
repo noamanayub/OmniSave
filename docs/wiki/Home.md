@@ -12,6 +12,6 @@ Welcome to the official **OmniSave** documentation hub. OmniSave is a fast, nati
 ## Quick Links
 
 - [Main Repository](https://github.com/noamanayub/OmniSave)
-- [Public Roadmap](https://github.com/noamanayub/OmniSave/blob/main/ROADMAP.md)
+- [Public Roadmap](https://github.com/noamanayub/OmniSave/blob/main/docs/ROADMAP.md)
 - [Contributing Guidelines](https://github.com/noamanayub/OmniSave/blob/main/CONTRIBUTING.md)
 - [Releases & Installers](https://github.com/noamanayub/OmniSave/releases)

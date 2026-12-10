@@ -20,5 +20,5 @@ assignees: ""
 Paste 1 or 2 public example URLs.
 
 ## Would You Like to Implement This?
-- [ ] Yes, I would like to submit a Pull Request following `wiki/Adding-a-New-Platform.md`.
+- [ ] Yes, I would like to submit a Pull Request following `docs/wiki/Adding-a-New-Platform.md`.
 - [ ] No, this is a feature request for maintainers/community.

@@ -7,15 +7,15 @@
 
 Fast, native desktop media studio built with **Rust**, **Tauri v2**, **React 19**, **TypeScript**, and **Tailwind CSS v4**. Preview, watch, listen to, and download videos, Shorts, live streams, high-fidelity audio, silent video, thumbnails, and channel artwork, with a native Rust backend ready for future offline AI models.
 
-[Wiki & Guides](wiki/Home.md) | [Public Roadmap](ROADMAP.md) | [Releases](https://github.com/noamanayub/OmniSave/releases) | [Contributing](CONTRIBUTING.md) | [Report a Bug](https://github.com/noamanayub/OmniSave/issues/new/choose)
+[Wiki & Guides](docs/wiki/Home.md) | [Public Roadmap](docs/ROADMAP.md) | [Releases](https://github.com/noamanayub/OmniSave/releases) | [Contributing](CONTRIBUTING.md) | [Report a Bug](https://github.com/noamanayub/OmniSave/issues/new/choose)
 
 ## Supported Platforms
 
 | Platform | Status | Capabilities |
 | :--- | :--- | :--- |
 | **YouTube** | Ready | 4K MP4 + AAC audio, Shorts, Live DVR, MP3/M4A/OPUS/WAV/FLAC, Video Only, Thumbnails, Channel DP & Banner |
-| **TikTok, Instagram, X/Twitter** | Planned (v1.1) | Open for contributors (see [ROADMAP.md](ROADMAP.md)) |
-| **LinkedIn, Reddit, Twitch, Vimeo, Facebook, Pinterest** | Planned (v1.2) | Open for contributors (see [wiki/Adding-a-New-Platform.md](wiki/Adding-a-New-Platform.md)) |
+| **TikTok, Instagram, X/Twitter** | Planned (v1.1) | Open for contributors (see [docs/ROADMAP.md](docs/ROADMAP.md)) |
+| **LinkedIn, Reddit, Twitch, Vimeo, Facebook, Pinterest** | Planned (v1.2) | Open for contributors (see [docs/wiki/Adding-a-New-Platform.md](docs/wiki/Adding-a-New-Platform.md)) |
 | **Offline Local AI (Whisper, Candle, ONNX)** | Host Ready (v2.0) | Extensible Rust `LocalModelRegistry` ready for local weights |
 
 ## Key Features
@@ -196,12 +196,12 @@ src-tauri/
 
 ## Contributing and Releases
 
-Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [docs/DONT_DO.md](docs/DONT_DO.md) before opening a pull request.
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md), [docs/CODE_OF_CONDUCT.md](docs/CODE_OF_CONDUCT.md), and [docs/DONT_DO.md](docs/DONT_DO.md) before opening a pull request.
 
 - **Automated CI**: Every push and pull request runs TypeScript + Vite build checks and Rust `cargo test` / `cargo clippy` via `.github/workflows/ci.yml`.
 - **Automated Releases**: Pushing a version tag (for example `git tag v1.0.0 && git push origin v1.0.0`) automatically builds and publishes Windows desktop installers via `.github/workflows/release.yml`.
-- **Security**: To report a vulnerability privately, see [SECURITY.md](SECURITY.md).
-- **Changelog**: See [CHANGELOG.md](CHANGELOG.md) for version history.
+- **Security**: To report a vulnerability privately, see [docs/SECURITY.md](docs/SECURITY.md).
+- **Changelog**: See [docs/CHANGELOG.md](docs/CHANGELOG.md) for version history.
 
 ## License
 
