@@ -24,7 +24,7 @@ export function Sidebar({
 
   return (
     <aside className="flex h-full w-[212px] shrink-0 flex-col justify-between bg-[var(--surface-card)]/75 py-5 pr-3.5 backdrop-blur-2xl">
-      <div ref={scrollRef} className="smooth-scroll-fade min-h-0 flex-1 overflow-y-auto py-1">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto py-1">
         <nav className="flex flex-col gap-3" aria-label="Main navigation">
           {NAV_GROUPS.map((group) => (
             <div key={group.label} className="flex flex-col gap-0.5">
