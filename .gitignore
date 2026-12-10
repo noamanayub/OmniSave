@@ -1,3 +1,6 @@
+# Planning phase docs (local only)
+docs/phases/
+
 # Dependencies
 node_modules/
 .pnpm-store/
