@@ -1,0 +1,300 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --accent: #2952E3;
+    --accent-hover: #1E3FB8;
+    --accent-light: #4F7BFF;
+    --accent-deep: #0B1F6B;
+    --accent-soft: rgba(41, 82, 227, 0.1);
+    --accent-glow: rgba(41, 82, 227, 0.3);
+    --yt-red: #2952E3;
+    --yt-red-hover: #1E3FB8;
+    --yt-red-soft: rgba(41, 82, 227, 0.08);
+    --surface-canvas: #f2f4f8;
+    --surface-card: #ffffff;
+    --surface-glass: rgba(255, 255, 255, 0.78);
+    --surface-subtle: #eef1f6;
+    --text-primary: #0f0f0f;
+    --text-secondary: #606060;
+    --border-hairline: rgba(15, 15, 15, 0.06);
+  }
+
+  .dark {
+    --accent: #FF0000;
+    --accent-hover: #D90000;
+    --accent-light: #FF4D4D;
+    --accent-deep: #8F0000;
+    --accent-soft: rgba(255, 0, 0, 0.14);
+    --accent-glow: rgba(255, 0, 0, 0.34);
+    --yt-red: #FF0000;
+    --yt-red-hover: #D90000;
+    --yt-red-soft: rgba(255, 0, 0, 0.12);
+    --surface-canvas: #0a0a0a;
+    --surface-card: #141414;
+    --surface-glass: rgba(20, 20, 20, 0.86);
+    --surface-subtle: #202020;
+    --text-primary: #ffffff;
+    --text-secondary: #a3a3a3;
+    --border-hairline: rgba(255, 255, 255, 0.1);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    overflow: hidden;
+  }
+}
+
+.glass-panel {
+  background: var(--surface-glass);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hide scrollbars globally while preserving smooth momentum scrolling */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+}
+
+*::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.smooth-scroll-fade {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0px,
+    black 10px,
+    black calc(100% - 14px),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0px,
+    black 10px,
+    black calc(100% - 14px),
+    transparent 100%
+  );
+}
+
+@keyframes pulseBar {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.waveform-bar-active {
+  animation: pulseBar 0.9s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes downloadArrowDrop {
+  0% {
+    transform: translateY(-4px);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translateY(3px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-4px);
+    opacity: 0.4;
+  }
+}
+
+.animate-download-arrow {
+  animation: downloadArrowDrop 0.85s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes checkPop {
+  0% {
+    transform: scale(0.4) rotate(-14deg);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.18) rotate(4deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+.animate-check-pop {
+  animation: checkPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes btnGlitch {
+  0%, 100% {
+    transform: translate(0, 0);
+    text-shadow: none;
+  }
+  15% {
+    transform: translate(-3px, 1px) skewX(-4deg);
+    text-shadow: 2px 0 #00f0ff, -2px 0 #ff0055;
+  }
+  30% {
+    transform: translate(3px, -1px) skewX(4deg);
+    text-shadow: -2px 0 #00f0ff, 2px 0 #ff0055;
+  }
+  45% {
+    transform: translate(-2px, 0) skewX(-2deg);
+    text-shadow: 2px 0 #00f0ff, -2px 0 #ff0055;
+  }
+  60% {
+    transform: translate(2px, 1px);
+    text-shadow: none;
+  }
+}
+
+.animate-btn-glitch {
+  animation: btnGlitch 0.48s steps(2, end) 2;
+}
+
+@keyframes screenGlitchFade {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  35% {
+    opacity: 0.72;
+  }
+  55% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes glitchShiftRed {
+  0%, 100% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-8px, 2px);
+  }
+  50% {
+    transform: translate(6px, -2px);
+  }
+  75% {
+    transform: translate(-4px, 1px);
+  }
+}
+
+@keyframes glitchShiftCyan {
+  0%, 100% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(8px, -2px);
+  }
+  50% {
+    transform: translate(-6px, 2px);
+  }
+  75% {
+    transform: translate(4px, -1px);
+  }
+}
+
+@keyframes glitchBarSweep {
+  0% {
+    transform: translateX(-18px) scaleY(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translateX(22px) scaleY(1.4);
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateX(-10px) scaleY(0.8);
+    opacity: 0;
+  }
+}
+
+.screen-glitch-overlay {
+  animation: screenGlitchFade 0.72s ease-out forwards;
+}
+
+.screen-glitch-rgb-red {
+  background: radial-gradient(circle at center, transparent 42%, rgba(255, 0, 64, 0.24) 100%);
+  mix-blend-mode: screen;
+  animation: glitchShiftRed 0.22s steps(2, end) infinite;
+}
+
+.screen-glitch-rgb-cyan {
+  background: radial-gradient(circle at center, transparent 46%, rgba(0, 232, 255, 0.2) 100%);
+  mix-blend-mode: screen;
+  animation: glitchShiftCyan 0.22s steps(2, end) infinite;
+}
+
+.screen-glitch-scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.14) 0px,
+    rgba(0, 0, 0, 0.14) 2px,
+    transparent 2px,
+    transparent 5px
+  );
+}
+
+.screen-glitch-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: linear-gradient(90deg, rgba(255, 0, 68, 0.35), rgba(255, 255, 255, 0.28), rgba(0, 238, 255, 0.35));
+  animation: glitchBarSweep 0.36s steps(3, end) 2 forwards;
+}
+
+.screen-glitch-bar-1 {
+  top: 22%;
+  height: 10px;
+}
+
+.screen-glitch-bar-2 {
+  top: 54%;
+  height: 18px;
+  animation-delay: 0.08s;
+}
+
+.screen-glitch-bar-3 {
+  top: 79%;
+  height: 8px;
+  animation-delay: 0.14s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waveform-bar-active,
+  .animate-download-arrow,
+  .animate-check-pop,
+  .animate-btn-glitch,
+  .screen-glitch-overlay,
+  .screen-glitch-rgb-red,
+  .screen-glitch-rgb-cyan,
+  .screen-glitch-bar {
+    animation: none;
+  }
+}

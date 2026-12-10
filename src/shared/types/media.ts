@@ -1,0 +1,130 @@
+export type MediaKind = "long_video" | "short" | "live_stream" | "channel" | "unknown";
+
+export type DownloadMode = "video_with_audio" | "audio_only" | "video_only" | "live_stream";
+
+export type StudioModeTab = "video_with_audio" | "audio_only" | "video_only" | "images";
+
+export interface VideoFormatOption {
+  formatId: string;
+  label: string;
+  height: number;
+  width?: number | null;
+  fps?: number | null;
+  ext: string;
+  vcodec: string;
+  filesizeApprox?: number | null;
+  hasAudio: boolean;
+}
+
+export interface AudioFormatOption {
+  formatId: string;
+  label: string;
+  ext: string;
+  abr?: number | null;
+  acodec: string;
+  filesizeApprox?: number | null;
+}
+
+export interface ImageAsset {
+  kind: "thumbnail" | "channel_dp" | "channel_banner" | string;
+  label: string;
+  url: string;
+  width?: number | null;
+  height?: number | null;
+}
+
+export interface MediaInfo {
+  id: string;
+  url: string;
+  title: string;
+  channelName: string;
+  channelUrl?: string | null;
+  durationSeconds?: number | null;
+  viewCount?: number | null;
+  uploadDate?: string | null;
+  isLive: boolean;
+  isShort: boolean;
+  mediaKind: MediaKind;
+  previewVideoUrl?: string | null;
+  previewAudioUrl?: string | null;
+  thumbnailUrl?: string | null;
+  channelAvatarUrl?: string | null;
+  channelBannerUrl?: string | null;
+  imageAssets: ImageAsset[];
+  videoFormats: VideoFormatOption[];
+  audioFormats: AudioFormatOption[];
+}
+
+export interface DownloadRequest {
+  jobId: string;
+  url: string;
+  title: string;
+  mode: DownloadMode;
+  maxHeight?: number | null;
+  audioFormat?: string | null;
+  videoContainer?: string | null;
+  outputDir: string;
+  liveFromStart: boolean;
+  embedThumbnail: boolean;
+}
+
+export interface DownloadProgressEvent {
+  jobId: string;
+  status: "starting" | "downloading" | "processing" | "completed" | "failed" | string;
+  percent: number;
+  speed: string;
+  eta: string;
+  filePath?: string | null;
+  message?: string | null;
+}
+
+export interface DownloadJobItem {
+  jobId: string;
+  title: string;
+  channelName: string;
+  thumbnailUrl?: string | null;
+  modeLabel: string;
+  mediaType: "video" | "audio" | "image";
+  status: "starting" | "downloading" | "processing" | "completed" | "failed";
+  percent: number;
+  speed: string;
+  eta: string;
+  filePath?: string | null;
+  message?: string | null;
+  createdAt: number;
+}
+
+export interface ImageDownloadRequest {
+  url: string;
+  fileStem: string;
+  targetFormat: "jpg" | "png" | "webp" | "avif";
+  outputDir: string;
+}
+
+export interface ImageDownloadResult {
+  filePath: string;
+  format: string;
+  width: number;
+  height: number;
+  bytes: number;
+}
+
+export interface ToolchainStatus {
+  ytDlpFound: boolean;
+  ytDlpPath?: string | null;
+  ytDlpVersion?: string | null;
+  ffmpegFound: boolean;
+  ffmpegPath?: string | null;
+  ffmpegVersion?: string | null;
+  defaultDownloadDir: string;
+  offlineModelsDir: string;
+}
+
+export interface OfflineModelSlot {
+  id: string;
+  name: string;
+  backend: string;
+  capability: string;
+  installed: boolean;
+  description: string;
+}

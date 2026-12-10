@@ -1,0 +1,27 @@
+[package]
+name = "tubepulse"
+version = "1.0.0"
+description = "OmniSave: save videos, music and images from any social platform"
+authors = ["OmniSave"]
+edition = "2021"
+
+[lib]
+name = "tubepulse_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "avif"] }
+uuid = { version = "1", features = ["v4"] }
+dirs = "6"
+regex = "1"
+thiserror = "2"
