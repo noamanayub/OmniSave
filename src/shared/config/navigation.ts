@@ -1,4 +1,4 @@
-import { Clapperboard, Cpu, Download, Linkedin, Settings, type LucideIcon } from "lucide-react";
+import { Clapperboard, Cpu, Download, Settings, type LucideIcon } from "lucide-react";
 import {
   siDailymotion,
   siFacebook,
@@ -74,8 +74,14 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: "vimeo", label: "Vimeo", ...brand(siVimeo), ready: false },
       { id: "reddit", label: "Reddit", ...brand(siReddit), ready: false },
       { id: "snapchat", label: "Snapchat", ...brand(siSnapchat), ready: false },
-      // simple-icons dropped LinkedIn, so use lucide's glyph on LinkedIn blue.
-      { id: "linkedin", label: "LinkedIn", icon: Linkedin, tile: "#0A66C2", ready: false },
+      {
+        id: "linkedin",
+        label: "LinkedIn",
+        brandPath:
+          "M4.98 3.5a2.48 2.48 0 1 0 0 4.96 2.48 2.48 0 0 0 0-4.96zM3 9h4v12H3V9zm7 0h3.8v1.64h.05c.53-1 1.82-2.06 3.75-2.06 4.01 0 4.75 2.64 4.75 6.08V21h-4v-5.6c0-1.34-.03-3.06-1.86-3.06-1.87 0-2.15 1.46-2.15 2.96V21h-4V9z",
+        tile: "#0A66C2",
+        ready: false,
+      },
       { id: "threads", label: "Threads", ...brand(siThreads), ready: false },
       { id: "twitch", label: "Twitch", ...brand(siTwitch), ready: false },
       { id: "dailymotion", label: "Dailymotion", ...brand(siDailymotion), ready: false },
