@@ -1,6 +1,22 @@
 # OmniSave
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
+[![CI](https://github.com/noamanayub/OmniSave/actions/workflows/ci.yml/badge.svg)](https://github.com/noamanayub/OmniSave/actions/workflows/ci.yml)
+[![Rust](https://img.shields.io/badge/Backend-Rust%20%2B%20Tauri%20v2-orange.svg)](src-tauri)
+[![React](https://img.shields.io/badge/Frontend-React%2019%20%2B%20TypeScript-blue.svg)](src)
+
 Fast, native desktop media studio built with **Rust**, **Tauri v2**, **React 19**, **TypeScript**, and **Tailwind CSS v4**. Preview, watch, listen to, and download videos, Shorts, live streams, high-fidelity audio, silent video, thumbnails, and channel artwork, with a native Rust backend ready for future offline AI models.
+
+[Wiki & Guides](wiki/Home.md) | [Public Roadmap](ROADMAP.md) | [Releases](https://github.com/noamanayub/OmniSave/releases) | [Contributing](CONTRIBUTING.md) | [Report a Bug](https://github.com/noamanayub/OmniSave/issues/new/choose)
+
+## Supported Platforms
+
+| Platform | Status | Capabilities |
+| :--- | :--- | :--- |
+| **YouTube** | Ready | 4K MP4 + AAC audio, Shorts, Live DVR, MP3/M4A/OPUS/WAV/FLAC, Video Only, Thumbnails, Channel DP & Banner |
+| **TikTok, Instagram, X/Twitter** | Planned (v1.1) | Open for contributors (see [ROADMAP.md](ROADMAP.md)) |
+| **LinkedIn, Reddit, Twitch, Vimeo, Facebook, Pinterest** | Planned (v1.2) | Open for contributors (see [wiki/Adding-a-New-Platform.md](wiki/Adding-a-New-Platform.md)) |
+| **Offline Local AI (Whisper, Candle, ONNX)** | Host Ready (v2.0) | Extensible Rust `LocalModelRegistry` ready for local weights |
 
 ## Key Features
 

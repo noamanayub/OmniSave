@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Project Roadmap
+    url: https://github.com/noamanayub/OmniSave/blob/main/ROADMAP.md
+    about: Check planned platforms, features, and offline AI milestones.
+  - name: Contributing Guide
+    url: https://github.com/noamanayub/OmniSave/blob/main/CONTRIBUTING.md
+    about: Read setup steps, coding standards, and PR rules before contributing.
+  - name: Security Advisories
+    url: https://github.com/noamanayub/OmniSave/security/advisories/new
+    about: Report a security vulnerability privately.
