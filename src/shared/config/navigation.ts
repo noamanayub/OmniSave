@@ -65,7 +65,7 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Instagram",
         brandPath: siInstagram.path,
         tile: "linear-gradient(45deg,#FEDA75,#FA7E1E 25%,#D62976 50%,#962FBF 75%,#4F5BD5)",
-        ready: false,
+        ready: true,
       },
       { id: "tiktok", label: "TikTok", ...brand(siTiktok), ready: false },
       { id: "facebook", label: "Facebook", ...brand(siFacebook), ready: false },

@@ -128,3 +128,71 @@ export interface OfflineModelSlot {
   installed: boolean;
   description: string;
 }
+
+export type InstagramModeTab = "reels" | "posts" | "profile" | "stories" | "highlights";
+
+export type InstagramKind = "reel" | "post" | "story" | "profile" | "unknown";
+
+export interface InstagramPostItem {
+  id: string;
+  url: string;
+  isVideo: boolean;
+  thumbnailUrl?: string | null;
+  mediaUrl?: string | null;
+  caption: string;
+  likeCount?: number | null;
+  timestamp?: number | null;
+}
+
+export interface InstagramHighlight {
+  id: string;
+  title: string;
+  coverUrl?: string | null;
+  url: string;
+}
+
+export interface InstagramSessionStatus {
+  loggedIn: boolean;
+  userId?: string | null;
+}
+
+export interface InstagramStories {
+  username: string;
+  stories: InstagramPostItem[];
+  highlights: InstagramHighlight[];
+  notice?: string | null;
+}
+
+export interface InstagramBioLink {
+  title: string;
+  url: string;
+}
+
+export interface InstagramDetail {
+  label: string;
+  value: string;
+}
+
+export interface InstagramInfo {
+  kind: InstagramKind;
+  url: string;
+  username: string;
+  fullName: string;
+  bio: string;
+  bioLinks: string[];
+  bioLinkItems?: InstagramBioLink[];
+  publicEmails: string[];
+  publicPhones: string[];
+  category?: string | null;
+  dpUrl?: string | null;
+  followers?: number | null;
+  following?: number | null;
+  postCount?: number | null;
+  isPrivate: boolean;
+  accountDetails: InstagramDetail[];
+  caption: string;
+  previewVideoUrl?: string | null;
+  thumbnailUrl?: string | null;
+  posts: InstagramPostItem[];
+  notice?: string | null;
+}

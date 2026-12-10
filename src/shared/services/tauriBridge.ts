@@ -8,6 +8,10 @@ import type {
   DownloadRequest,
   ImageDownloadRequest,
   ImageDownloadResult,
+  InstagramInfo,
+  InstagramPostItem,
+  InstagramSessionStatus,
+  InstagramStories,
   MediaInfo,
   OfflineModelSlot,
   ToolchainStatus,
@@ -39,6 +43,68 @@ export async function getOfflineModelSlots(): Promise<OfflineModelSlot[]> {
   return invoke<OfflineModelSlot[]>("get_offline_model_slots");
 }
 
+export async function inspectInstagramUrl(
+  url: string,
+  browserCookies?: string | null,
+): Promise<InstagramInfo> {
+  return invoke<InstagramInfo>("inspect_instagram", {
+    url,
+    browserCookies: browserCookies || null,
+  });
+}
+
+export async function inspectInstagramStories(
+  username: string,
+  browserCookies?: string | null,
+): Promise<InstagramStories> {
+  return invoke<InstagramStories>("inspect_instagram_stories", {
+    username,
+    browserCookies: browserCookies || null,
+  });
+}
+
+export async function inspectInstagramHighlight(
+  highlightId: string,
+  browserCookies?: string | null,
+): Promise<InstagramPostItem[]> {
+  return invoke<InstagramPostItem[]>("inspect_instagram_highlight", {
+    highlightId,
+    browserCookies: browserCookies || null,
+  });
+}
+
+export async function getInstagramSessionStatus(): Promise<InstagramSessionStatus> {
+  return invoke<InstagramSessionStatus>("get_instagram_session_status");
+}
+
+export async function openInstagramLogin(): Promise<void> {
+  return invoke<void>("open_instagram_login");
+}
+
+export async function syncInstagramSession(): Promise<InstagramSessionStatus> {
+  return invoke<InstagramSessionStatus>("sync_instagram_session");
+}
+
+export async function logoutInstagramSession(): Promise<InstagramSessionStatus> {
+  return invoke<InstagramSessionStatus>("logout_instagram_session");
+}
+
+export async function subscribeInstagramSession(
+  handler: (status: InstagramSessionStatus) => void,
+): Promise<UnlistenFn> {
+  return listen<InstagramSessionStatus>("instagram-session-changed", (evt) => {
+    handler(evt.payload);
+  });
+}
+
+export async function saveTextFile(
+  outputDir: string,
+  fileStem: string,
+  content: string,
+): Promise<string> {
+  return invoke<string>("save_text_file", { outputDir, fileStem, content });
+}
+
 export async function subscribeDownloadProgress(
   handler: (event: DownloadProgressEvent) => void,
 ): Promise<UnlistenFn> {
@@ -63,6 +129,10 @@ export async function revealDownloadedFile(filePath: string): Promise<void> {
 
 export async function prepareLocalPlayback(filePath: string): Promise<string> {
   return invoke<string>("prepare_local_playback", { filePath });
+}
+
+export async function prepareRemoteVideoPreview(url: string): Promise<string> {
+  return invoke<string>("prepare_remote_video_preview", { url });
 }
 
 export function toPlayableSource(pathOrUrl: string): string {
