@@ -1,8 +1,8 @@
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant, SystemTime};
 
 use tauri::{AppHandle, Emitter};
 use tokio::io::{AsyncBufReadExt, BufReader};
@@ -149,6 +149,18 @@ pub fn build_yt_dlp_args(
     if let Some(ff) = ffmpeg_location {
         args.push("--ffmpeg-location".to_string());
         args.push(ff.to_string());
+    }
+
+    let lower_url = req.url.to_ascii_lowercase();
+    if (lower_url.contains("instagram.com") || lower_url.contains("instagr.am"))
+        && crate::instagram::session::has_saved_session()
+    {
+        args.push("--cookies".to_string());
+        args.push(
+            crate::instagram::session::instagram_cookie_file_path()
+                .to_string_lossy()
+                .to_string(),
+        );
     }
 
     match req.mode {
@@ -307,6 +319,80 @@ pub fn parse_progress_line(line: &str) -> Option<(f64, String, String, String)> 
     None
 }
 
+fn extract_bracket_id(text: &str) -> Option<String> {
+    let start = text.rfind('[')?;
+    let rest = &text[start + 1..];
+    let end = rest.find(']')?;
+    let id = rest[..end].trim();
+    if id.len() >= 4 && id.len() <= 32 {
+        Some(format!("[{id}]"))
+    } else {
+        None
+    }
+}
+
+/// Verifies `reported` exists on disk; if yt-dlp printed a mismatched path or postprocessor renamed it,
+/// locates the actual newly created file in `out_dir`.
+pub fn resolve_existing_downloaded_file(
+    out_dir: &Path,
+    reported: Option<&str>,
+    req: &DownloadRequest,
+    started_wall: SystemTime,
+) -> Option<String> {
+    if let Some(raw) = reported {
+        let p = PathBuf::from(raw.trim().trim_matches('"'));
+        if p.is_file() {
+            return Some(p.to_string_lossy().to_string());
+        }
+    }
+
+    let expected_ext = target_extension(req);
+    let id_token = reported.and_then(extract_bracket_id);
+    let cutoff = started_wall.checked_sub(Duration::from_secs(3)).unwrap_or(started_wall);
+
+    let mut best_match: Option<(bool, SystemTime, PathBuf)> = None;
+    let entries = std::fs::read_dir(out_dir).ok()?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        if name.ends_with(".part") || name.ends_with(".ytdl") {
+            continue;
+        }
+        let ext_ok = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.eq_ignore_ascii_case(&expected_ext))
+            .unwrap_or(false);
+        let modified = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .unwrap_or(SystemTime::UNIX_EPOCH);
+
+        let id_match = id_token
+            .as_deref()
+            .map(|tok| name.contains(tok))
+            .unwrap_or(false);
+
+        if id_match || (ext_ok && modified >= cutoff) {
+            let candidate = (id_match && ext_ok, modified, path);
+            let replace = match &best_match {
+                None => true,
+                Some((best_strong, best_time, _)) => {
+                    (candidate.0, candidate.1) > (*best_strong, *best_time)
+                }
+            };
+            if replace {
+                best_match = Some(candidate);
+            }
+        }
+    }
+
+    best_match.map(|(_, _, p)| p.to_string_lossy().to_string())
+}
+
 pub async fn run_download_job(
     app: AppHandle,
     manager: Arc<DownloadManager>,
@@ -379,6 +465,7 @@ pub async fn run_download_job(
     let job_id_stdout = req.job_id.clone();
     let is_two_stream = matches!(req.mode, DownloadMode::VideoWithAudio);
     let started_at = Instant::now();
+    let started_wall = SystemTime::now();
     let stream_state = Arc::new(Mutex::new((0u8, 0.0f64))); // (stream_index, last_raw_pct)
     let stream_state_stdout = Arc::clone(&stream_state);
 
@@ -416,10 +503,17 @@ pub async fn run_download_job(
     };
 
     let stdout_task = tokio::spawn(async move {
-        let mut reader = BufReader::new(stdout).lines();
+        let mut reader = BufReader::new(stdout);
+        let mut buf = Vec::new();
         let mut final_file: Option<String> = None;
 
-        while let Ok(Some(line)) = reader.next_line().await {
+        loop {
+            buf.clear();
+            match reader.read_until(b'\n', &mut buf).await {
+                Ok(0) | Err(_) => break,
+                Ok(_) => {}
+            }
+            let line = String::from_utf8_lossy(&buf);
             if let Some(path) = line.trim().strip_prefix("TP_FILEPATH|") {
                 let cleaned = path.trim();
                 if !cleaned.is_empty() {
@@ -457,9 +551,16 @@ pub async fn run_download_job(
     let stream_state_stderr = Arc::clone(&stream_state);
 
     let stderr_task = tokio::spawn(async move {
-        let mut reader = BufReader::new(stderr).lines();
+        let mut reader = BufReader::new(stderr);
+        let mut buf = Vec::new();
         let mut last_err = String::new();
-        while let Ok(Some(line)) = reader.next_line().await {
+        loop {
+            buf.clear();
+            match reader.read_until(b'\n', &mut buf).await {
+                Ok(0) | Err(_) => break,
+                Ok(_) => {}
+            }
+            let line = String::from_utf8_lossy(&buf);
             let trimmed = line.trim();
             if trimmed.is_empty() {
                 continue;
@@ -526,7 +627,10 @@ pub async fn run_download_job(
 
     manager.unregister_pid(&req.job_id).await;
 
-    let final_file = stdout_task.await.unwrap_or(None);
+    let reported_file = stdout_task.await.unwrap_or(None);
+    let final_file =
+        resolve_existing_downloaded_file(&out_dir, reported_file.as_deref(), &req, started_wall)
+            .or(reported_file);
     let last_stderr = stderr_task.await.unwrap_or_default();
 
     if status.success() {

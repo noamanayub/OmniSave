@@ -7,6 +7,8 @@ use crate::shared::models::ToolchainStatus;
 pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 pub fn configure_background_command(cmd: &mut Command) {
+    // Force UTF-8 stdio so yt-dlp never mangles Unicode filenames on Windows ANSI code pages.
+    cmd.env("PYTHONUTF8", "1").env("PYTHONIOENCODING", "utf-8");
     #[cfg(target_os = "windows")]
     {
         cmd.creation_flags(CREATE_NO_WINDOW);
