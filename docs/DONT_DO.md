@@ -31,3 +31,14 @@ Read this file before writing any code, UI copy, documentation, or design assets
 1. Never install deprecated packages, unmaintained crates, or library versions with known high or critical CVEs.
 2. Never block the UI thread with synchronous media extraction, image conversion, or future offline AI inference. Run all heavy work asynchronously in Rust via Tokio or `spawn_blocking`.
 3. Never claim a build, test, or feature works without running real verification commands (`cargo check`, `cargo clippy`, `cargo test`, `tsc --noEmit`, `vite build`) after the final edit.
+
+## 5. Unified Social Media Platform Studio Architecture (Mandatory)
+
+Every social media platform module in OmniSave (YouTube, Instagram, TikTok, X/Twitter, Facebook, LinkedIn, Reddit, Twitch, Vimeo, Pinterest, Snapchat, Threads, Dailymotion) must follow the exact same layout and interaction standard established by YouTube and Instagram:
+
+1. **Top Header**: Venom liquid-ink animated `PageTabs` for platform modes plus the compact Save Folder button on a single line.
+2. **Center Workspace**: Search/link input bar plus pure visual media preview (`VideoPlayer`, `AudioPlayer`, `ImageViewer`, caption/post grid, or interactive empty-state showcase card). Never duplicate download buttons inside the center media player.
+3. **Right Sidebar (`<Platform>OptionsPanel.tsx`)**: Profile/media info card at top, a single primary black animated Download button (adapting to the active top filter tab with arrow progress, Success, Failed, party confetti on success, and glitch effect on failure), Venom-animated format/quality/options cards filtered by the active tab, and **Download Activity** underneath.
+4. **Public Profile Metadata Extraction**: Whenever a platform exposes public profile data (DP, banner, bio, external links, public emails, public phone numbers, stats), extract and present them cleanly with one-click Copy and Save actions.
+5. **No Duplicate Controls on Any Page**: Every action or feature on a page (such as Sign in / Sign out, Download, Copy, Paste, Refresh, or Format selection) must appear exactly once in its single right position (keep account login, primary download, and option controls in the right sidebar). Never repeat the same working button or card in both the center workspace and the right sidebar, or across multiple cards on the same page.
+6. **Reuse Shared UI Components & Consistent Top Filters**: Never re-build or duplicate UI patterns that already exist as shared components. Every platform studio must reuse the shared `PageTabs`, `UrlSearchBar`, `VenomOptionGroup`, `VideoPlayer`, `AudioPlayer`, `ImageViewer`, and `DownloadsPanel` components, and every platform's top `PageTabs` must use the same colored Venom liquid-ink pill styling, concise single-line labels, and fixed `UrlSearchBar` placement established by YouTube Studio.
