@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Expand, Image as ImageIcon, X, ZoomIn, ZoomOut } from "lucide-react";
 
 import type { ImageAsset } from "../types/media";
@@ -14,6 +15,13 @@ export function ImageViewer({ assets, title, activeIndex }: ImageViewerProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
   useEffect(() => setZoom(1), [activeIndex]);
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setLightboxOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightboxOpen]);
 
   const safeIndex = activeIndex < assets.length ? activeIndex : 0;
   const currentAsset = assets[safeIndex];
@@ -80,7 +88,8 @@ export function ImageViewer({ assets, title, activeIndex }: ImageViewerProps) {
         />
       </div>
 
-      {lightboxOpen && (
+      {/* Portal to <body> so scroll/blur ancestors can't trap the fixed overlay inside the page column. */}
+      {lightboxOpen && createPortal(
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-8 backdrop-blur-md"
           onClick={() => setLightboxOpen(false)}
@@ -97,9 +106,10 @@ export function ImageViewer({ assets, title, activeIndex }: ImageViewerProps) {
             src={currentAsset.url}
             alt={`${title} ${currentAsset.label}`}
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[86vh] max-w-[88vw] rounded-2xl object-contain shadow-2xl"
+            className="max-h-[90vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl"
           />
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

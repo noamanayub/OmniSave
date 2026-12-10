@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Download,
+  Loader2,
   Maximize,
   Pause,
   PictureInPicture2,
@@ -11,6 +12,7 @@ import {
   VolumeX,
 } from "lucide-react";
 
+import { prepareRemoteVideoPreview, toPlayableSource } from "../services/tauriBridge";
 import { formatDuration } from "../utils/formatters";
 
 interface VideoPlayerProps {
@@ -19,6 +21,7 @@ interface VideoPlayerProps {
   poster?: string | null;
   title: string;
   isShort?: boolean;
+  shortLabel?: string;
   isLive?: boolean;
   autoPlay?: boolean;
   onQuickDownload?: () => void;
@@ -33,6 +36,7 @@ export function VideoPlayer({
   poster,
   title,
   isShort = false,
+  shortLabel = "Shorts",
   isLive = false,
   autoPlay = false,
   onQuickDownload,
@@ -42,6 +46,13 @@ export function VideoPlayer({
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(document.fullscreenElement === containerRef.current);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
   const [embedActive, setEmbedActive] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -49,6 +60,12 @@ export function VideoPlayer({
   const [isMuted, setIsMuted] = useState(false);
   const [speedIndex, setSpeedIndex] = useState(2);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [effectiveSrc, setEffectiveSrc] = useState<string | null>(src ?? null);
+  const [isCachingPreview, setIsCachingPreview] = useState(false);
+  const [hasStartedPlayback, setHasStartedPlayback] = useState(false);
+  const [posterFailed, setPosterFailed] = useState(false);
+  const triedLocalCacheRef = useRef(false);
+  const playWhenReadyRef = useRef(false);
 
   useEffect(() => {
     setIsPlaying(false);
@@ -56,6 +73,12 @@ export function VideoPlayer({
     setCurrentTime(0);
     setDuration(0);
     setLoadError(null);
+    setEffectiveSrc(src ?? null);
+    setIsCachingPreview(false);
+    setHasStartedPlayback(false);
+    setPosterFailed(false);
+    triedLocalCacheRef.current = false;
+    playWhenReadyRef.current = false;
 
     if (autoPlay && !youtubeId && src && videoRef.current) {
       videoRef.current.load();
@@ -66,6 +89,31 @@ export function VideoPlayer({
     }
   }, [src, youtubeId, autoPlay]);
 
+  const tryLocalPreviewFallback = async (autoStart = false) => {
+    if (
+      !src ||
+      triedLocalCacheRef.current ||
+      !(src.startsWith("http://") || src.startsWith("https://"))
+    ) {
+      setLoadError("Preview isn't available for this video. Download it to watch.");
+      return;
+    }
+
+    triedLocalCacheRef.current = true;
+    playWhenReadyRef.current = autoStart;
+    setIsCachingPreview(true);
+    setLoadError(null);
+    try {
+      const localPath = await prepareRemoteVideoPreview(src);
+      setEffectiveSrc(toPlayableSource(localPath));
+    } catch {
+      playWhenReadyRef.current = false;
+      setLoadError("Preview isn't available for this video. Download it to watch.");
+    } finally {
+      setIsCachingPreview(false);
+    }
+  };
+
   const useEmbedPlayer = Boolean(youtubeId);
 
   const togglePlay = async () => {
@@ -75,7 +123,7 @@ export function VideoPlayer({
       return;
     }
     const el = videoRef.current;
-    if (!el || !src) return;
+    if (!el || !effectiveSrc || isCachingPreview) return;
     try {
       if (el.paused) {
         await el.play();
@@ -85,7 +133,7 @@ export function VideoPlayer({
         setIsPlaying(false);
       }
     } catch {
-      setLoadError("Preview isn't available for this video. Download it to watch.");
+      await tryLocalPreviewFallback(true);
     }
   };
 
@@ -163,11 +211,16 @@ export function VideoPlayer({
   return (
     <div
       ref={containerRef}
-      className="relative overflow-hidden rounded-[18px] bg-[#0F0F0F] shadow-[0_12px_28px_rgba(15,15,15,0.14)]"
+      className={`relative overflow-hidden bg-[#0F0F0F] ${
+        isFullscreen
+          ? "flex h-full w-full flex-col"
+          : "rounded-[18px] shadow-[0_12px_28px_rgba(15,15,15,0.14)]"
+      }`}
     >
+      {/* In fullscreen the media area takes all height left above the controls. */}
       <div
         className={`relative flex w-full items-center justify-center bg-black ${
-          isShort ? "h-[320px]" : "aspect-video"
+          isFullscreen ? "min-h-0 flex-1" : isShort ? "h-[320px]" : "aspect-video"
         }`}
       >
         {useEmbedPlayer && embedActive && youtubeId ? (
@@ -178,25 +231,62 @@ export function VideoPlayer({
             allowFullScreen
             className="h-full w-full border-0"
           />
-        ) : !useEmbedPlayer && src ? (
-          <video
-            ref={videoRef}
-            src={src}
-            poster={poster ?? undefined}
-            playsInline
-            onClick={togglePlay}
-            onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-            onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
-            onPlay={() => setIsPlaying(true)}
-            onPause={() => setIsPlaying(false)}
-            onEnded={() => setIsPlaying(false)}
-            onError={() =>
-              setLoadError("Preview isn't available for this video. Download it to watch.")
-            }
-            className={`h-full cursor-pointer object-contain ${
-              isShort ? "max-w-[220px] rounded-xl" : "w-full"
-            }`}
-          />
+        ) : !useEmbedPlayer && effectiveSrc ? (
+          <>
+            <video
+              ref={videoRef}
+              src={effectiveSrc}
+              poster={poster ?? undefined}
+              playsInline
+              onClick={togglePlay}
+              onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+              onLoadedMetadata={(e) => {
+                setDuration(e.currentTarget.duration || 0);
+                setLoadError(null);
+                if (playWhenReadyRef.current) {
+                  playWhenReadyRef.current = false;
+                  e.currentTarget
+                    .play()
+                    .then(() => {
+                      setIsPlaying(true);
+                      setHasStartedPlayback(true);
+                    })
+                    .catch(() => {});
+                }
+              }}
+              onPlay={() => {
+                setIsPlaying(true);
+                setHasStartedPlayback(true);
+              }}
+              onPause={() => setIsPlaying(false)}
+              onEnded={() => setIsPlaying(false)}
+              onError={() => {
+                void tryLocalPreviewFallback();
+              }}
+              className={`h-full cursor-pointer object-contain ${
+                isFullscreen ? "w-full" : isShort ? "max-w-[220px] rounded-xl" : "w-full"
+              }`}
+            />
+
+            {/* Always show the video thumbnail cleanly before playback starts */}
+            {!hasStartedPlayback && poster && !posterFailed && (
+              <div
+                onClick={togglePlay}
+                className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black"
+              >
+                <img
+                  src={poster}
+                  alt={title}
+                  referrerPolicy="no-referrer"
+                  onError={() => setPosterFailed(true)}
+                  className={`h-full object-cover ${
+                    isFullscreen ? "w-full object-contain" : isShort ? "max-w-[220px] rounded-xl" : "w-full"
+                  }`}
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/20" />
+              </div>
+            )}
+          </>
         ) : (
           <div
             onClick={togglePlay}
@@ -214,11 +304,18 @@ export function VideoPlayer({
           </div>
         )}
 
-        {!isPlaying && !(useEmbedPlayer && embedActive) && (
+        {isCachingPreview && (
+          <div className="absolute flex items-center gap-2 rounded-full bg-black/75 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <span>Preparing preview...</span>
+          </div>
+        )}
+
+        {!isPlaying && !isCachingPreview && !(useEmbedPlayer && embedActive) && (
           <button
             type="button"
             onClick={togglePlay}
-            disabled={!useEmbedPlayer && !src}
+            disabled={!useEmbedPlayer && !effectiveSrc}
             aria-label="Play video preview"
             className="absolute flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent)] text-white shadow-[0_12px_30px_var(--accent-glow)] transition-transform duration-200 hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:bg-white/25"
           >
@@ -235,7 +332,7 @@ export function VideoPlayer({
             )}
             {isShort && (
               <span className="rounded-full bg-black/65 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white backdrop-blur-md">
-                Shorts
+                {shortLabel}
               </span>
             )}
           </div>

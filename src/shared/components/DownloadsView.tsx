@@ -7,10 +7,11 @@ import type { DownloadJobItem } from "../types/media";
 export type DownloadsFilter = "all" | DownloadJobItem["mediaType"];
 
 export const DOWNLOAD_FILTERS: PageTab<DownloadsFilter>[] = [
-  { id: "all", label: "All", icon: LayoutGrid },
-  { id: "video", label: "Videos", icon: Film },
-  { id: "audio", label: "Music", icon: Music },
-  { id: "image", label: "Images", icon: ImageIcon },
+  // Ink colors from the YouTube Studio showcase cards.
+  { id: "all", label: "All", icon: LayoutGrid, color: "#111A2E" },
+  { id: "video", label: "Videos", icon: Film, color: "#134E5E" },
+  { id: "audio", label: "Music", icon: Music, color: "#E11D2E" },
+  { id: "image", label: "Images", icon: ImageIcon, color: "#1E6BFF" },
 ];
 
 interface Props {
