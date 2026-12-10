@@ -1,4 +1,5 @@
 mod commands;
+mod instagram;
 mod offline_models;
 mod shared;
 mod youtube;
@@ -22,7 +23,16 @@ pub fn run() {
             commands::cancel_download,
             commands::download_image_asset,
             commands::get_offline_model_slots,
-            commands::prepare_local_playback
+            commands::inspect_instagram,
+            commands::inspect_instagram_stories,
+            commands::inspect_instagram_highlight,
+            commands::get_instagram_session_status,
+            commands::open_instagram_login,
+            commands::sync_instagram_session,
+            commands::logout_instagram_session,
+            commands::save_text_file,
+            commands::prepare_local_playback,
+            commands::prepare_remote_video_preview
         ])
         .run(tauri::generate_context!())
         .expect("error while running OmniSave application");
