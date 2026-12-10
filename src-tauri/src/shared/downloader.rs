@@ -122,7 +122,7 @@ pub fn build_unique_output_template(req: &DownloadRequest) -> String {
         }
     }
 
-    format!("%(title).90B [%(id)s] {tag} {}.%(ext)s", &req.job_id)
+    format!("%(title).90B [%(id)s] {tag} {}.%(ext)s", req.job_id)
 }
 
 pub fn build_yt_dlp_args(
@@ -264,7 +264,7 @@ fn resolve_display_eta(raw_eta: &str, mapped_pct: f64, started_at: Instant) -> S
         return raw_eta.trim().to_string();
     }
     let elapsed = started_at.elapsed().as_secs_f64();
-    if mapped_pct >= 2.0 && mapped_pct < 99.5 && elapsed >= 0.5 {
+    if (2.0..99.5).contains(&mapped_pct) && elapsed >= 0.5 {
         let remaining = elapsed * ((100.0 - mapped_pct) / mapped_pct);
         return format_eta_seconds(remaining);
     }
@@ -387,7 +387,7 @@ pub async fn run_download_job(
                               raw_pct: f64,
                               speed: String,
                               eta: String,
-                              status: &str,
+                              _status: &str,
                               stream_idx: u8,
                               two_stream: bool| {
         let mapped_pct = if two_stream {
@@ -405,11 +405,7 @@ pub async fn run_download_job(
             "download-progress",
             DownloadProgressEvent {
                 job_id: job_id.to_string(),
-                status: if status == "finished" && two_stream && stream_idx == 0 {
-                    "downloading".to_string()
-                } else {
-                    "downloading".to_string()
-                },
+                status: "downloading".to_string(),
                 percent: mapped_pct,
                 speed: display_speed,
                 eta: display_eta,

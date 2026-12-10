@@ -1,0 +1,169 @@
+name: PR Security and AI Review Bot
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  pr-bot:
+    name: PR Security & Rules Bot
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies for audit
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Security, DONT_DO Rules, and Optional AI Review
+        id: review
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node << 'EOF'
+          const { execSync } = require("child_process");
+          const fs = require("fs");
+
+          const base = process.env.BASE_SHA;
+          const head = process.env.HEAD_SHA;
+          const changed = execSync(`git diff --name-only ${base} ${head}`, { encoding: "utf8" })
+            .split("\n")
+            .map((s) => s.trim())
+            .filter(Boolean);
+
+          const diff = execSync(`git diff --unified=2 ${base} ${head}`, { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 });
+          const findings = [];
+          let hasBlocker = false;
+
+          // 1. Deterministic Security Vulnerability Scan on added lines
+          const addedLines = diff
+            .split("\n")
+            .filter((l) => l.startsWith("+") && !l.startsWith("+++"));
+
+          const securityChecks = [
+            { name: "Hardcoded secret or token", regex: /(ghp_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z\-_]{30,}|sk-[A-Za-z0-9]{20,}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY)/, severity: "HIGH" },
+            { name: "Shell command injection risk (cmd /C or sh -c)", regex: /(cmd\s*\/c|sh\s*-c|Command::new\(["'](cmd|sh|bash|powershell)["']\))/i, severity: "HIGH" },
+            { name: "Unsafe JS/React execution sink", regex: /(dangerouslySetInnerHTML|\beval\s*\(|new\s+Function\s*\()/, severity: "HIGH" },
+            { name: "TLS certificate verification bypass", regex: /(--no-check-certificates|danger_accept_invalid_certs|NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*["']?0)/, severity: "HIGH" },
+          ];
+
+          for (const check of securityChecks) {
+            const hits = addedLines.filter((l) => check.regex.test(l));
+            if (hits.length > 0) {
+              hasBlocker = true;
+              findings.push(`- **[${check.severity}] ${check.name}**: found ${hits.length} match(es) in PR diff.`);
+            }
+          }
+
+          // 2. Project DONT_DO.md Rules Scan on changed text/source files
+          for (const file of changed) {
+            if (!fs.existsSync(file) || !/\.(ts|tsx|rs|md|css|html)$/i.test(file)) continue;
+            const content = fs.readFileSync(file, "utf8");
+            if (/[\u2014\u2013\u2022\u00B7\u25CF\u25CB]/.test(content)) {
+              hasBlocker = true;
+              findings.push(`- **[RULE] docs/DONT_DO.md violation** in \`${file}\`: contains forbidden em/en dash or decorative dot/circle symbol.`);
+            }
+          }
+
+          // 3. Dependency Vulnerability Audit
+          let auditSummary = "Passed (no high or critical vulnerabilities).";
+          try {
+            execSync("pnpm audit --audit-level=high", { stdio: "pipe" });
+          } catch {
+            hasBlocker = true;
+            auditSummary = "Failed: high or critical npm vulnerabilities detected. Run `pnpm audit` locally.";
+            findings.push(`- **[HIGH] Dependency audit**: ${auditSummary}`);
+          }
+
+          async function runOptionalAiReview() {
+            const apiKey = process.env.GEMINI_API_KEY;
+            if (!apiKey) {
+              return "Optional AI review is not enabled yet. Add `GEMINI_API_KEY` in Repository Settings > Secrets and variables > Actions to enable automated AI line-by-line recommendations.";
+            }
+            const rules = fs.existsSync("docs/DONT_DO.md") ? fs.readFileSync("docs/DONT_DO.md", "utf8") : "";
+            const trimmedDiff = diff.slice(0, 14000);
+            const prompt = [
+              "You are OmniSave's automated PR security and code review bot.",
+              "Review this Git diff against security best practices, Rust/TypeScript correctness, and these mandatory rules:",
+              rules,
+              "Respond concisely in bullet points with: (1) Security or bug risks, (2) Rule compliance, (3) Recommended changes. Do not use em dashes or en dashes.",
+              "DIFF:",
+              trimmedDiff,
+            ].join("\n\n");
+
+            const res = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+              }
+            );
+            if (!res.ok) {
+              return `AI review request returned HTTP ${res.status}. Deterministic security checks above still ran.`;
+            }
+            const data = await res.json();
+            return data?.candidates?.[0]?.content?.parts?.[0]?.text || "No AI recommendations returned.";
+          }
+
+          (async () => {
+            const aiSection = await runOptionalAiReview();
+            const statusText = hasBlocker
+              ? "Changes Requested by Bot (Fix blockers before manual maintainer review)"
+              : "Automated Checks Passed (Ready for manual maintainer review)";
+
+            const body = [
+              "## OmniSave PR Security and Rules Bot",
+              "",
+              `**Status**: ${statusText}`,
+              `**Changed Files**: ${changed.length}`,
+              `**Dependency Audit**: ${auditSummary}`,
+              "",
+              "### Rule and Security Findings",
+              findings.length > 0 ? findings.join("\n") : "- No security vulnerabilities, secrets, or DONT_DO.md violations detected.",
+              "",
+              "### AI Review Recommendations",
+              aiSection,
+            ].join("\n");
+
+            fs.writeFileSync("pr_review_comment.md", body, "utf8");
+            if (hasBlocker) {
+              process.exitCode = 1;
+            }
+          })();
+          EOF
+
+      - name: Post Review Comment on PR
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            if (!fs.existsSync("pr_review_comment.md")) return;
+            const body = fs.readFileSync("pr_review_comment.md", "utf8");
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body,
+            });
