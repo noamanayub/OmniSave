@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Expand, Image as ImageIcon, X, ZoomIn, ZoomOut } from "lucide-react";
+import { Expand, Image as ImageIcon, Loader2, X, ZoomIn, ZoomOut } from "lucide-react";
 
+import { prepareRemoteImagePreview, toPlayableSource } from "../services/tauriBridge";
 import type { ImageAsset } from "../types/media";
+import { StatusNotice } from "./StatusNotice";
 
 interface ImageViewerProps {
   assets: ImageAsset[];
@@ -14,7 +16,23 @@ export function ImageViewer({ assets, title, activeIndex }: ImageViewerProps) {
   const [zoom, setZoom] = useState(1);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
+  const safeIndex = activeIndex < assets.length ? activeIndex : 0;
+  const currentAsset = assets[safeIndex];
+  const assetUrl = currentAsset?.url ?? null;
+
+  const [effectiveSrc, setEffectiveSrc] = useState<string | null>(assetUrl);
+  const [isLoadingFallback, setIsLoadingFallback] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const triedFallbackRef = useRef(false);
+
   useEffect(() => setZoom(1), [activeIndex]);
+
+  useEffect(() => {
+    setEffectiveSrc(assetUrl);
+    setIsLoadingFallback(false);
+    setLoadFailed(false);
+    triedFallbackRef.current = false;
+  }, [assetUrl]);
 
   useEffect(() => {
     if (!lightboxOpen) return;
@@ -23,8 +41,27 @@ export function ImageViewer({ assets, title, activeIndex }: ImageViewerProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [lightboxOpen]);
 
-  const safeIndex = activeIndex < assets.length ? activeIndex : 0;
-  const currentAsset = assets[safeIndex];
+  const handleImageError = async () => {
+    if (
+      assetUrl &&
+      !triedFallbackRef.current &&
+      (assetUrl.startsWith("http://") || assetUrl.startsWith("https://"))
+    ) {
+      triedFallbackRef.current = true;
+      setIsLoadingFallback(true);
+      setLoadFailed(false);
+      try {
+        const localPath = await prepareRemoteImagePreview(assetUrl);
+        setEffectiveSrc(toPlayableSource(localPath));
+      } catch {
+        setLoadFailed(true);
+      } finally {
+        setIsLoadingFallback(false);
+      }
+      return;
+    }
+    setLoadFailed(true);
+  };
 
   if (!currentAsset) {
     return (
@@ -69,8 +106,9 @@ export function ImageViewer({ assets, title, activeIndex }: ImageViewerProps) {
           <button
             type="button"
             onClick={() => setLightboxOpen(true)}
+            disabled={!effectiveSrc || loadFailed}
             aria-label="Open full image viewer"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--text-primary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--text-primary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] disabled:opacity-50"
           >
             <Expand className="h-4 w-4" strokeWidth={1.75} />
           </button>
@@ -78,18 +116,38 @@ export function ImageViewer({ assets, title, activeIndex }: ImageViewerProps) {
       </div>
 
       <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-[18px] bg-[#0F0F0F]">
-        <img
-          src={currentAsset.url}
-          alt={`${title} ${currentAsset.label}`}
-          style={{ transform: `scale(${zoom})` }}
-          className={`max-h-full max-w-full object-contain transition-transform duration-200 ${
-            currentAsset.kind === "channel_dp" ? "rounded-full shadow-2xl" : ""
-          }`}
-        />
+        {isLoadingFallback ? (
+          <div className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-white">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <span>Loading image...</span>
+          </div>
+        ) : loadFailed || !effectiveSrc ? (
+          <StatusNotice
+            variant="warning"
+            layout="centered"
+            onDarkSurface
+            title="Image preview unavailable"
+            message="This image could not be previewed directly. Click Download to save it in full quality."
+            className="px-6"
+          />
+        ) : (
+          <img
+            src={effectiveSrc}
+            alt={`${title} ${currentAsset.label}`}
+            referrerPolicy="no-referrer"
+            onError={() => {
+              void handleImageError();
+            }}
+            style={{ transform: `scale(${zoom})` }}
+            className={`max-h-full max-w-full object-contain transition-transform duration-200 ${
+              currentAsset.kind === "channel_dp" ? "rounded-full shadow-2xl" : ""
+            }`}
+          />
+        )}
       </div>
 
       {/* Portal to <body> so scroll/blur ancestors can't trap the fixed overlay inside the page column. */}
-      {lightboxOpen && createPortal(
+      {lightboxOpen && effectiveSrc && !loadFailed && createPortal(
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-8 backdrop-blur-md"
           onClick={() => setLightboxOpen(false)}
@@ -103,8 +161,12 @@ export function ImageViewer({ assets, title, activeIndex }: ImageViewerProps) {
             <X className="h-5 w-5" strokeWidth={2} />
           </button>
           <img
-            src={currentAsset.url}
+            src={effectiveSrc}
             alt={`${title} ${currentAsset.label}`}
+            referrerPolicy="no-referrer"
+            onError={() => {
+              void handleImageError();
+            }}
             onClick={(e) => e.stopPropagation()}
             className="max-h-[90vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl"
           />

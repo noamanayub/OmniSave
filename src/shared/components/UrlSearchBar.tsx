@@ -1,5 +1,7 @@
 import { ClipboardPaste, Loader2, Search } from "lucide-react";
 
+import { StatusNotice } from "./StatusNotice";
+
 interface UrlSearchBarProps {
   value: string;
   onChange: (value: string) => void;
@@ -68,9 +70,12 @@ export function UrlSearchBar({
       </div>
 
       {error && (
-        <div className="mb-4 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-xs font-semibold text-[var(--accent)]">
-          {error}
-        </div>
+        <StatusNotice
+          variant="error"
+          title="Could not load link"
+          message={error}
+          className="mb-4"
+        />
       )}
     </>
   );

@@ -1,5 +1,6 @@
 import {
   CheckCircle2,
+  FileText,
   FolderOpen,
   Play,
   Square,
@@ -8,6 +9,7 @@ import {
 } from "lucide-react";
 
 import type { DownloadJobItem } from "../types/media";
+import { StatusNotice } from "./StatusNotice";
 
 interface DownloadsPanelProps {
   jobs: DownloadJobItem[];
@@ -44,7 +46,7 @@ export function DownloadsPanel({
               Ready for downloads
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-              Your active MP4 videos, audio tracks, thumbnails, and channel art will appear here.
+              Your active MP4 videos, audio tracks, images, and documents will appear here.
             </p>
           </div>
         ) : (
@@ -69,7 +71,7 @@ export function DownloadsPanel({
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center bg-[var(--accent-soft)] text-[10px] font-bold text-[var(--accent)]">
-                        TP
+                        {job.mediaType === "document" ? <FileText className="h-4 w-4" strokeWidth={1.8} /> : "TP"}
                       </div>
                     )}
                   </div>
@@ -97,7 +99,7 @@ export function DownloadsPanel({
 
                     {job.status === "completed" && (
                       <>
-                        {job.filePath && job.mediaType !== "image" && (
+                        {job.filePath && (job.mediaType === "video" || job.mediaType === "audio") && (
                           <button
                             type="button"
                             onClick={() => onPlayLocalFile(job)}
@@ -164,14 +166,17 @@ export function DownloadsPanel({
                 {job.status === "completed" && (
                   <div className="mt-2 flex items-center gap-1.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
                     <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2} />
-                    <span>Saved cleanly</span>
+                    <span>{job.message ?? "Saved cleanly"}</span>
                   </div>
                 )}
 
                 {job.status === "failed" && job.message && (
-                  <p className="mt-1.5 line-clamp-2 text-[10px] font-medium text-[var(--accent)]">
-                    {job.message}
-                  </p>
+                  <StatusNotice
+                    variant="error"
+                    layout="compact"
+                    message={job.message}
+                    className="mt-2"
+                  />
                 )}
               </div>
             );

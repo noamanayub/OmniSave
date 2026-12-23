@@ -1,4 +1,4 @@
-import { Film, Image as ImageIcon, LayoutGrid, Music } from "lucide-react";
+import { FileText, Film, Image as ImageIcon, LayoutGrid, Music } from "lucide-react";
 
 import { DownloadsPanel } from "./DownloadsPanel";
 import type { PageTab } from "./PageTabs";
@@ -12,6 +12,7 @@ export const DOWNLOAD_FILTERS: PageTab<DownloadsFilter>[] = [
   { id: "video", label: "Videos", icon: Film, color: "#134E5E" },
   { id: "audio", label: "Music", icon: Music, color: "#E11D2E" },
   { id: "image", label: "Images", icon: ImageIcon, color: "#1E6BFF" },
+  { id: "document", label: "Documents", icon: FileText, color: "#D9680B" },
 ];
 
 interface Props {

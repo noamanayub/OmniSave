@@ -1,5 +1,6 @@
 import { Download, Film, Loader2, RefreshCw } from "lucide-react";
 
+import { StatusNotice } from "../../shared/components/StatusNotice";
 import type { InstagramPostItem } from "../../shared/types/media";
 import type { InstagramStudioState } from "./useInstagramStudio";
 
@@ -89,9 +90,7 @@ export function InstagramStoriesView({ ig }: { ig: InstagramStudioState }) {
   );
 
   const status = (message: string) => (
-    <p className="rounded-2xl bg-[var(--surface-subtle)] px-4 py-6 text-center text-xs font-semibold text-[var(--text-secondary)]">
-      {message}
-    </p>
+    <StatusNotice variant="info" layout="centered" message={message} />
   );
 
   const body = () => {
@@ -103,7 +102,16 @@ export function InstagramStoriesView({ ig }: { ig: InstagramStudioState }) {
         </div>
       );
     }
-    if (storiesError) return status(storiesError);
+    if (storiesError) {
+      return (
+        <StatusNotice
+          variant="error"
+          layout="centered"
+          title="Could not load stories"
+          message={storiesError}
+        />
+      );
+    }
     if (!storiesData) return null;
 
     if (modeTab === "stories") {
@@ -172,9 +180,11 @@ export function InstagramStoriesView({ ig }: { ig: InstagramStudioState }) {
   return (
     <div className="flex flex-col gap-3">
       {storiesData?.notice && (
-        <div className="rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-xs font-semibold text-[var(--accent)]">
-          {storiesData.notice}
-        </div>
+        <StatusNotice
+          variant="warning"
+          title="Stories notice"
+          message={storiesData.notice}
+        />
       )}
       <Panel
         title={

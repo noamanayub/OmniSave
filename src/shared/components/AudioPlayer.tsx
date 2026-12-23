@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { formatDuration } from "../utils/formatters";
+import { StatusNotice } from "./StatusNotice";
 
 interface AudioPlayerProps {
   src?: string | null;
@@ -46,11 +47,13 @@ export function AudioPlayer({
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.9);
   const [isMuted, setIsMuted] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     setIsPlaying(false);
     setCurrentTime(0);
     setDuration(0);
+    setLoadError(null);
   }, [src]);
 
   useEffect(() => {
@@ -61,8 +64,14 @@ export function AudioPlayer({
     const el = audioRef.current;
     if (!el || !src) return;
     if (el.paused) {
-      await el.play().catch(() => {});
-      setIsPlaying(!el.paused);
+      try {
+        await el.play();
+        setIsPlaying(true);
+        setLoadError(null);
+      } catch {
+        setIsPlaying(false);
+        setLoadError("Audio preview could not play directly. Download the track to listen.");
+      }
     } else {
       el.pause();
       setIsPlaying(false);
@@ -92,10 +101,17 @@ export function AudioPlayer({
         ref={audioRef}
         src={src ?? undefined}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
+        onLoadedMetadata={(e) => {
+          setDuration(e.currentTarget.duration || 0);
+          setLoadError(null);
+        }}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onEnded={() => setIsPlaying(false)}
+        onError={() => {
+          setIsPlaying(false);
+          setLoadError("Audio preview could not play directly. Download the track to listen.");
+        }}
       />
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -238,6 +254,15 @@ export function AudioPlayer({
               />
             </div>
           </div>
+
+          {loadError && (
+            <StatusNotice
+              variant="warning"
+              layout="compact"
+              message={loadError}
+              className="mt-3"
+            />
+          )}
         </div>
       </div>
     </div>

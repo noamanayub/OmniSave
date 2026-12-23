@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Hls from "hls.js";
 import {
   Download,
   Loader2,
@@ -14,6 +15,7 @@ import {
 
 import { prepareRemoteVideoPreview, toPlayableSource } from "../services/tauriBridge";
 import { formatDuration } from "../utils/formatters";
+import { StatusNotice } from "./StatusNotice";
 
 interface VideoPlayerProps {
   src?: string | null;
@@ -29,6 +31,10 @@ interface VideoPlayerProps {
 }
 
 const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+
+function isHlsUrl(url?: string | null): boolean {
+  return Boolean(url && /\.m3u8(\?|$)/i.test(url));
+}
 
 export function VideoPlayer({
   src,
@@ -66,6 +72,7 @@ export function VideoPlayer({
   const [posterFailed, setPosterFailed] = useState(false);
   const triedLocalCacheRef = useRef(false);
   const playWhenReadyRef = useRef(false);
+  const hlsRef = useRef<Hls | null>(null);
 
   useEffect(() => {
     setIsPlaying(false);
@@ -80,7 +87,7 @@ export function VideoPlayer({
     triedLocalCacheRef.current = false;
     playWhenReadyRef.current = false;
 
-    if (autoPlay && !youtubeId && src && videoRef.current) {
+    if (autoPlay && !youtubeId && src && !isHlsUrl(src) && videoRef.current) {
       videoRef.current.load();
       videoRef.current
         .play()
@@ -88,6 +95,68 @@ export function VideoPlayer({
         .catch(() => {});
     }
   }, [src, youtubeId, autoPlay]);
+
+  const useEmbedPlayer = Boolean(youtubeId);
+
+  // Attach hls.js for .m3u8 streams (e.g. Pinterest HLS pins) with seamless Rust fallback.
+  useEffect(() => {
+    if (hlsRef.current) {
+      hlsRef.current.destroy();
+      hlsRef.current = null;
+    }
+
+    const el = videoRef.current;
+    if (useEmbedPlayer || !effectiveSrc || !isHlsUrl(effectiveSrc) || !el) return;
+
+    if (el.canPlayType("application/vnd.apple.mpegurl")) {
+      el.src = effectiveSrc;
+      if (autoPlay || playWhenReadyRef.current) {
+        playWhenReadyRef.current = false;
+        el.play()
+          .then(() => {
+            setIsPlaying(true);
+            setHasStartedPlayback(true);
+          })
+          .catch(() => {});
+      }
+      return;
+    }
+
+    if (Hls.isSupported()) {
+      const hls = new Hls({ enableWorker: true, lowLatencyMode: false });
+      hlsRef.current = hls;
+      hls.loadSource(effectiveSrc);
+      hls.attachMedia(el);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        if (autoPlay || playWhenReadyRef.current) {
+          playWhenReadyRef.current = false;
+          el.play()
+            .then(() => {
+              setIsPlaying(true);
+              setHasStartedPlayback(true);
+            })
+            .catch(() => {});
+        }
+      });
+      hls.on(Hls.Events.ERROR, (_evt, data) => {
+        if (data.fatal) {
+          hls.destroy();
+          if (hlsRef.current === hls) hlsRef.current = null;
+          void tryLocalPreviewFallback(playWhenReadyRef.current);
+        }
+      });
+    } else {
+      void tryLocalPreviewFallback(autoPlay || playWhenReadyRef.current);
+    }
+
+    return () => {
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectiveSrc, useEmbedPlayer]);
 
   const tryLocalPreviewFallback = async (autoStart = false) => {
     if (
@@ -113,8 +182,6 @@ export function VideoPlayer({
       setIsCachingPreview(false);
     }
   };
-
-  const useEmbedPlayer = Boolean(youtubeId);
 
   const togglePlay = async () => {
     if (useEmbedPlayer) {
@@ -235,7 +302,7 @@ export function VideoPlayer({
           <>
             <video
               ref={videoRef}
-              src={effectiveSrc}
+              src={isHlsUrl(effectiveSrc) ? undefined : effectiveSrc}
               poster={poster ?? undefined}
               playsInline
               onClick={togglePlay}
@@ -353,7 +420,14 @@ export function VideoPlayer({
       {!(useEmbedPlayer && embedActive) && (
       <div className="bg-gradient-to-t from-black/95 via-black/85 to-black/70 px-4 pb-3.5 pt-2.5 text-white">
         {loadError && (
-          <p className="mb-2 text-xs font-medium text-amber-300">{loadError}</p>
+          <StatusNotice
+            variant="warning"
+            layout="banner"
+            onDarkSurface
+            title="Preview unavailable"
+            message={loadError}
+            className="mb-2.5"
+          />
         )}
 
         <div className="relative mb-2.5 flex items-center">

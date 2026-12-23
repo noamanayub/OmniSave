@@ -10,6 +10,7 @@ interface SidebarProps {
   activeDownloadsCount: number;
   darkMode: boolean;
   onToggleDarkMode: () => void;
+  hidden: NavSection[];
 }
 
 export function Sidebar({
@@ -18,6 +19,7 @@ export function Sidebar({
   activeDownloadsCount,
   darkMode,
   onToggleDarkMode,
+  hidden,
 }: SidebarProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   useSmoothScroll(scrollRef);
@@ -26,7 +28,7 @@ export function Sidebar({
     <aside className="flex h-full w-[212px] shrink-0 flex-col justify-between bg-[var(--surface-card)]/75 py-5 pr-3.5 backdrop-blur-2xl">
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto py-1">
         <nav className="flex flex-col gap-3" aria-label="Main navigation">
-          {NAV_GROUPS.map((group) => (
+          {NAV_GROUPS.map((group) => ({ ...group, items: group.items.filter((i) => !hidden.includes(i.id)) })).filter((group) => group.items.length > 0).map((group) => (
             <div key={group.label} className="flex flex-col gap-0.5">
               <p className="mb-1 pl-5 text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]/80">
                 {group.label}

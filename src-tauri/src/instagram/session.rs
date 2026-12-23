@@ -28,7 +28,7 @@ pub fn instagram_cookie_file_path() -> PathBuf {
         .join("instagram_cookies.txt")
 }
 
-fn ensure_private_parent(path: &Path) -> Result<(), String> {
+pub(crate) fn ensure_private_parent(path: &Path) -> Result<(), String> {
     let Some(parent) = path.parent() else {
         return Ok(());
     };

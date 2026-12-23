@@ -1,8 +1,10 @@
 import { useEffect, useRef } from "react";
+import { FileCheck2, Trash2 } from "lucide-react";
 
 export interface FeedbackEffect {
-  type: "success" | "failed";
+  type: "success" | "failed" | "uploaded" | "removed";
   id: number;
+  label?: string;
 }
 
 interface FeedbackOverlayProps {
@@ -48,6 +50,16 @@ export function FeedbackOverlay({ effect, onComplete }: FeedbackOverlayProps) {
 
     if (effect.type === "failed") {
       const timer = window.setTimeout(onComplete, 720);
+      return () => window.clearTimeout(timer);
+    }
+
+    if (effect.type === "uploaded") {
+      const timer = window.setTimeout(onComplete, 1350);
+      return () => window.clearTimeout(timer);
+    }
+
+    if (effect.type === "removed") {
+      const timer = window.setTimeout(onComplete, 1100);
       return () => window.clearTimeout(timer);
     }
 
@@ -154,8 +166,47 @@ export function FeedbackOverlay({ effect, onComplete }: FeedbackOverlayProps) {
     );
   }
 
+  if (effect.type === "uploaded") {
+    return (
+      <div
+        key={effect.id}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[100] overflow-hidden"
+      >
+        <div className="upload-aurora-wave" />
+        <div className="upload-pulse-ring ring-2 ring-emerald-400/50" />
+        <div className="upload-pill-float flex items-center gap-2.5 rounded-full bg-[var(--surface-card)]/92 px-4 py-2 text-xs font-bold text-[var(--text-primary)] shadow-[0_18px_46px_rgba(16,185,129,0.22)] ring-1 ring-emerald-500/30 backdrop-blur-2xl">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+            <FileCheck2 className="animate-check-pop h-3.5 w-3.5" strokeWidth={2.2} />
+          </span>
+          <span>{effect.label || "File Ready"}</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (effect.type === "removed") {
+    return (
+      <div
+        key={effect.id}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[100] overflow-hidden"
+      >
+        <div className="remove-wash" />
+        <div className="remove-implode-ring ring-2 ring-rose-400/50" />
+        <div className="remove-pill-float flex items-center gap-2.5 rounded-full bg-[var(--surface-card)]/92 px-4 py-2 text-xs font-bold text-[var(--text-primary)] shadow-[0_18px_46px_rgba(244,63,94,0.2)] ring-1 ring-rose-500/30 backdrop-blur-2xl">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400">
+            <Trash2 className="h-3.5 w-3.5" strokeWidth={2.2} />
+          </span>
+          <span>{effect.label || "File Removed"}</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
+      key={effect.id}
       aria-hidden="true"
       className="screen-glitch-overlay pointer-events-none fixed inset-0 z-[100] overflow-hidden"
     >

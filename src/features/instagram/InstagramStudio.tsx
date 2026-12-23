@@ -1,8 +1,5 @@
 import {
-  Copy,
-  Download,
   ExternalLink,
-  FileText,
   Film,
   Grid3X3,
   History,
@@ -14,9 +11,11 @@ import {
 
 import { ImageViewer } from "../../shared/components/ImageViewer";
 import type { PageTab } from "../../shared/components/PageTabs";
+import { PlatformHero, type HeroPanel } from "../../shared/components/PlatformHero";
+import { MediaGrid } from "../../shared/components/StudioKit";
+import { StatusNotice } from "../../shared/components/StatusNotice";
 import { VideoPlayer } from "../../shared/components/VideoPlayer";
 import type { ImageAsset, InstagramModeTab } from "../../shared/types/media";
-import { InstagramDeckHero } from "./InstagramDeckHero";
 import { InstagramStoriesView } from "./InstagramStoriesView";
 import type { InstagramStudioState } from "./useInstagramStudio";
 
@@ -27,6 +26,14 @@ export const INSTAGRAM_TABS: PageTab<InstagramModeTab>[] = [
   { id: "profile", label: "Profile & Bio", icon: UserCircle2, color: "#1E6BFF" },
   { id: "stories", label: "Stories", icon: Sparkles, color: "#D62976" },
   { id: "highlights", label: "Highlights", icon: History, color: "#111A2E" },
+];
+
+const HERO_PANELS: HeroPanel<InstagramModeTab>[] = [
+  { tab: "reels", title: "Reels", icon: Film, art: "reel", colors: ["#FFB347", "#F2602E"], body: "Paste a Reel link to watch it here, then save the video with sound or just its cover." },
+  { tab: "posts", title: "Posts", icon: Grid3X3, art: "grid", colors: ["#FA7A3C", "#E1306C"], body: "Save single photos, videos and whole carousels, and keep the captions as text." },
+  { tab: "profile", title: "Profile & Bio", icon: UserCircle2, art: "profile", colors: ["#EC407A", "#B82A8C"], body: "Enter any @username to save the profile picture and copy the full bio and links." },
+  { tab: "stories", title: "Stories", icon: Sparkles, art: "story", colors: ["#C13594", "#7B35B8"], body: "Sign in once, then save the stories that are live right now." },
+  { tab: "highlights", title: "Highlights", icon: History, art: "highlights", colors: ["#8A3AB9", "#4251C9"], body: "Open any highlight on a profile and save the photos and videos inside." },
 ];
 
 export function InstagramStudio({ ig }: { ig: InstagramStudioState }) {
@@ -71,13 +78,15 @@ export function InstagramStudio({ ig }: { ig: InstagramStudioState }) {
   return (
     <div className="flex flex-col gap-4 pb-6">
       {!info ? (
-        <InstagramDeckHero onSelectTab={setModeTab} />
+        <PlatformHero panels={HERO_PANELS} active={modeTab} onSelectTab={setModeTab} />
       ) : (
         <div className="flex flex-col gap-4">
           {info.notice && (
-            <div className="rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-xs font-semibold text-[var(--accent)]">
-              {info.notice}
-            </div>
+            <StatusNotice
+              variant="warning"
+              title="Account notice"
+              message={info.notice}
+            />
           )}
 
           {/* Tab-Filtered Main Preview Stage (same clean pattern as YouTubeStudio) */}
@@ -260,78 +269,15 @@ export function InstagramStudio({ ig }: { ig: InstagramStudioState }) {
 
           {/* Multi-Post / Carousel Grid */}
           {info.posts.length > 1 && (modeTab === "reels" || modeTab === "posts") && (
-            <section className="rounded-[22px] bg-[var(--surface-card)] p-4 shadow-[0_12px_30px_rgba(15,15,15,0.05)]">
-              <h3 className="mb-3 text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                Posts & Media ({info.posts.length})
-              </h3>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {info.posts.map((post) => (
-                  <div
-                    key={post.id}
-                    className="flex flex-col overflow-hidden rounded-[18px] bg-[var(--surface-subtle)] p-2.5"
-                  >
-                    <div className="relative aspect-square w-full overflow-hidden rounded-[14px] bg-[#141414]">
-                      {post.thumbnailUrl ? (
-                        <img
-                          src={post.thumbnailUrl}
-                          alt={post.id}
-                          referrerPolicy="no-referrer"
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center text-white/50">
-                          <Film className="h-8 w-8" />
-                        </div>
-                      )}
-                      <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
-                        {post.isVideo ? "Video" : "Photo"}
-                      </span>
-                    </div>
-
-                    {post.caption && (
-                      <p className="mt-2 line-clamp-2 text-[11px] leading-snug text-[var(--text-secondary)]">
-                        {post.caption}
-                      </p>
-                    )}
-
-                    <div className="mt-auto flex items-center gap-1.5 pt-2.5">
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadPost(post)}
-                        className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#0F0F0F] py-1.5 text-[11px] font-bold text-white transition hover:bg-[#262626] active:scale-95 dark:bg-white dark:text-[#0F0F0F]"
-                      >
-                        <Download className="h-3 w-3" strokeWidth={2.2} />
-                        <span>Download</span>
-                      </button>
-
-                      {post.caption && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyText(post.caption, "Post caption")}
-                            aria-label="Copy post caption"
-                            className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--surface-card)] text-[var(--text-primary)] transition hover:text-[var(--accent)]"
-                          >
-                            <Copy className="h-3 w-3" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleSaveCaption(post.caption, `${info.username}_${post.id}_caption`)
-                            }
-                            aria-label="Save post caption as text"
-                            className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--surface-card)] text-[var(--text-primary)] transition hover:text-[var(--accent)]"
-                          >
-                            <FileText className="h-3 w-3" />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
+            <MediaGrid
+              title="Posts & Media"
+              items={info.posts}
+              onDownload={handleDownloadPost}
+              onCopyCaption={(post) => handleCopyText(post.caption, "Post caption")}
+              onSaveCaption={(post) =>
+                handleSaveCaption(post.caption, `${info.username}_${post.id}_caption`)
+              }
+            />
           )}
         </div>
       )}
