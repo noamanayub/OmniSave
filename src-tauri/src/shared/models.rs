@@ -60,6 +60,8 @@ pub struct MediaInfo {
     pub id: String,
     pub url: String,
     pub title: String,
+    pub description: String,
+    pub keywords: Vec<String>,
     pub channel_name: String,
     pub channel_url: Option<String>,
     pub duration_seconds: Option<f64>,

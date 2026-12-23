@@ -27,8 +27,17 @@ pub fn parse_image_format(ext: &str) -> Result<(ImageFormat, &'static str), Stri
         "png" => Ok((ImageFormat::Png, "png")),
         "webp" => Ok((ImageFormat::WebP, "webp")),
         "avif" => Ok((ImageFormat::Avif, "avif")),
+        "gif" => Ok((ImageFormat::Gif, "gif")),
         other => Err(format!("Unsupported image format: {other}")),
     }
+}
+
+fn gif_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+    if !bytes.starts_with(b"GIF8") {
+        return None;
+    }
+    let side = |at: usize| Some(u16::from_le_bytes([*bytes.get(at)?, *bytes.get(at + 1)?]) as u32);
+    Some((side(6)?, side(8)?))
 }
 
 pub async fn download_and_convert_image(
@@ -41,11 +50,26 @@ pub async fn download_and_convert_image(
         .build()
         .map_err(|e| format!("Failed to initialize HTTP client: {e}"))?;
 
-    let response = client
+    let mut response = client
         .get(&req.url)
         .send()
         .await
         .map_err(|e| format!("Failed to fetch image URL: {e}"))?;
+
+    if !response.status().is_success() {
+        let lower = req.url.to_ascii_lowercase();
+        let is_yt_s0 = (lower.contains("yt3.googleusercontent.com") || lower.contains("yt3.ggpht.com"))
+            && req.url.ends_with("=s0");
+        if is_yt_s0 {
+            let fallback = req.url.trim_end_matches("=s0").to_string()
+                + "=w2560-fcrop64=1,00005a57ffffa5a8-k-c0xffffffff-no-nd-rj";
+            response = client
+                .get(&fallback)
+                .send()
+                .await
+                .map_err(|e| format!("Failed to fetch fallback image URL: {e}"))?;
+        }
+    }
 
     if !response.status().is_success() {
         return Err(format!(
@@ -68,6 +92,15 @@ pub async fn download_and_convert_image(
     let target_path_clone = target_path.clone();
 
     let (width, height, written_bytes) = tokio::task::spawn_blocking(move || -> Result<(u32, u32, u64), String> {
+        if img_format == ImageFormat::Gif {
+            // Saved byte for byte: re-encoding would drop the animation.
+            let (width, height) = gif_dimensions(&bytes)
+                .ok_or_else(|| "Failed to decode image bytes: not a GIF file".to_string())?;
+            std::fs::write(&target_path_clone, &bytes)
+                .map_err(|e| format!("Failed to save GIF image: {e}"))?;
+            return Ok((width, height, bytes.len() as u64));
+        }
+
         let decoded = image::load_from_memory(&bytes)
             .map_err(|e| format!("Failed to decode image bytes: {e}"))?;
         let width = decoded.width();
@@ -110,11 +143,19 @@ mod tests {
     }
 
     #[test]
+    fn reads_gif_size_and_rejects_other_files() {
+        assert_eq!(gif_dimensions(b"GIF89a\xF4\x01\x58\x02"), Some((500, 600)));
+        assert_eq!(gif_dimensions(b"GIF89a"), None);
+        assert_eq!(gif_dimensions(b"<html>not a gif"), None);
+    }
+
+    #[test]
     fn parses_supported_image_formats() {
         assert_eq!(parse_image_format("JPG").unwrap().1, "jpg");
         assert_eq!(parse_image_format("png").unwrap().1, "png");
         assert_eq!(parse_image_format("webp").unwrap().1, "webp");
         assert_eq!(parse_image_format("avif").unwrap().1, "avif");
+        assert_eq!(parse_image_format("gif").unwrap().1, "gif");
         assert!(parse_image_format("bmp").is_err());
     }
 }

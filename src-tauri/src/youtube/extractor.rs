@@ -47,11 +47,28 @@ pub fn validate_supported_url(url: &str) -> Result<String, String> {
     Ok(trimmed.to_string())
 }
 
-async fn run_yt_dlp_json(args: &[&str], timeout_secs: u64) -> Result<Value, String> {
-    let yt_dlp = resolve_binary("yt-dlp")
-        .ok_or_else(|| "yt-dlp was not found on this system. Please install yt-dlp.".to_string())?;
+fn is_auth_or_bot_error(stderr: &str) -> bool {
+    let lower = stderr.to_ascii_lowercase();
+    lower.contains("confirm you")
+        || lower.contains("not a bot")
+        || lower.contains("cookies are no longer valid")
+        || lower.contains("sign in to")
+        || lower.contains("login required")
+}
 
+async fn run_yt_dlp_once(
+    yt_dlp: &std::path::Path,
+    args: &[&str],
+    cookie_path: Option<&std::path::Path>,
+    timeout_secs: u64,
+) -> Result<Value, String> {
     let mut cmd = Command::new(yt_dlp);
+    if let Some(js_rt) = crate::shared::binaries::resolve_js_runtime_arg() {
+        cmd.args(["--js-runtimes", &js_rt]);
+    }
+    if let Some(cp) = cookie_path {
+        cmd.arg("--cookies").arg(cp);
+    }
     cmd.args(args);
     configure_background_command(&mut cmd);
 
@@ -72,6 +89,35 @@ async fn run_yt_dlp_json(args: &[&str], timeout_secs: u64) -> Result<Value, Stri
     let stdout = String::from_utf8_lossy(&output.stdout);
     serde_json::from_str::<Value>(&stdout)
         .map_err(|e| format!("Failed to parse yt-dlp metadata JSON: {e}"))
+}
+
+async fn run_yt_dlp_json(args: &[&str], timeout_secs: u64, use_cookies: bool) -> Result<Value, String> {
+    let yt_dlp = resolve_binary("yt-dlp")
+        .ok_or_else(|| "yt-dlp was not found on this system. Please install yt-dlp.".to_string())?;
+
+    let temp_cookies = if use_cookies {
+        super::session::create_temp_cookie_snapshot()
+    } else {
+        None
+    };
+
+    let result = run_yt_dlp_once(
+        &yt_dlp,
+        args,
+        temp_cookies.as_ref().map(|t| t.path()),
+        timeout_secs,
+    )
+    .await;
+
+    // If cookies went stale or triggered a sign-in rejection, retry once without cookies
+    // so public videos still load cleanly.
+    if let Err(ref err) = result {
+        if temp_cookies.is_some() && is_auth_or_bot_error(err) {
+            return run_yt_dlp_once(&yt_dlp, args, None, timeout_secs).await;
+        }
+    }
+
+    result
 }
 
 fn extract_channel_art_from_thumbnails(json: &Value) -> (Option<String>, Option<String>) {
@@ -124,10 +170,42 @@ async fn fetch_channel_artwork(channel_url: &str) -> (Option<String>, Option<Str
         "0",
         channel_url,
     ];
-    match run_yt_dlp_json(&args, 18).await {
+    match run_yt_dlp_json(&args, 18, false).await {
         Ok(channel_json) => extract_channel_art_from_thumbnails(&channel_json),
         Err(_) => (None, None),
     }
+}
+
+pub fn extract_keywords_from_json(json: &Value, description: &str) -> Vec<String> {
+    fn push_kw(keywords: &mut Vec<String>, raw: &str) {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() && !keywords.iter().any(|k| k.eq_ignore_ascii_case(trimmed)) {
+            keywords.push(trimmed.to_string());
+        }
+    }
+
+    let mut keywords: Vec<String> = Vec::new();
+    if let Some(tags) = json.get("tags").and_then(|v| v.as_array()) {
+        for tag in tags {
+            if let Some(s) = tag.as_str() {
+                push_kw(&mut keywords, s);
+            }
+        }
+    }
+
+    // Also include #hashtags from the description if no explicit video tags were returned
+    if keywords.is_empty() && !description.is_empty() {
+        for word in description.split_whitespace() {
+            if let Some(tag) = word.strip_prefix('#') {
+                let clean = tag.trim_matches(|c: char| !c.is_alphanumeric() && c != '_');
+                if !clean.is_empty() {
+                    push_kw(&mut keywords, clean);
+                }
+            }
+        }
+    }
+
+    keywords
 }
 
 pub async fn inspect_media_url(raw_url: &str) -> Result<MediaInfo, String> {
@@ -144,6 +222,7 @@ pub async fn inspect_media_url(raw_url: &str) -> Result<MediaInfo, String> {
                 &url,
             ],
             30,
+            true,
         )
         .await?
     } else {
@@ -155,6 +234,7 @@ pub async fn inspect_media_url(raw_url: &str) -> Result<MediaInfo, String> {
                 &url,
             ],
             35,
+            true,
         )
         .await?
     };
@@ -170,6 +250,13 @@ pub async fn inspect_media_url(raw_url: &str) -> Result<MediaInfo, String> {
         .or_else(|| json.get("channel").and_then(|v| v.as_str()))
         .unwrap_or("Untitled YouTube Media")
         .to_string();
+    let description = json
+        .get("description")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let keywords = extract_keywords_from_json(&json, &description);
     let channel_name = json
         .get("channel")
         .and_then(|v| v.as_str())
@@ -404,6 +491,8 @@ pub async fn inspect_media_url(raw_url: &str) -> Result<MediaInfo, String> {
         id,
         url,
         title,
+        description,
+        keywords,
         channel_name,
         channel_url,
         duration_seconds,
@@ -452,5 +541,22 @@ mod tests {
         assert!(validate_supported_url("").is_err());
         assert!(validate_supported_url("https://example.com/video").is_err());
         assert!(validate_supported_url("https://youtu.be/dQw4w9WgXcQ").is_ok());
+    }
+
+    #[test]
+    fn extracts_deduplicated_keywords_and_hashtag_fallback() {
+        let with_tags = serde_json::json!({
+            "tags": ["Rust", " tauri ", "rust", "", "Desktop App"]
+        });
+        assert_eq!(
+            extract_keywords_from_json(&with_tags, ""),
+            vec!["Rust", "tauri", "Desktop App"]
+        );
+
+        let no_tags = serde_json::json!({});
+        assert_eq!(
+            extract_keywords_from_json(&no_tags, "Building #OmniSave with #Rust and #rust!"),
+            vec!["OmniSave", "Rust"]
+        );
     }
 }

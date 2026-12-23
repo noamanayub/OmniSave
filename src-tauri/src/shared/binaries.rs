@@ -31,6 +31,16 @@ pub fn resolve_binary(name: &str) -> Option<PathBuf> {
         }
     }
 
+    // Apps opened from the desktop do not get the terminal's PATH, where these folders are listed.
+    #[cfg(not(target_os = "windows"))]
+    {
+        let home_bin = dirs::home_dir().map(|h| h.join(".local/bin"));
+        let folders = ["/opt/homebrew/bin", "/usr/local/bin"].iter().map(PathBuf::from).chain(home_bin);
+        if let Some(found) = folders.map(|dir| dir.join(&exe_name)).find(|p| p.is_file()) {
+            return Some(found);
+        }
+    }
+
     #[cfg(target_os = "windows")]
     {
         if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
@@ -83,6 +93,27 @@ fn find_in_winget_packages(root: &Path, exe_name: &str) -> Option<PathBuf> {
                 }
             }
         }
+    }
+    None
+}
+
+/// Resolves an installed JavaScript runtime argument for yt-dlp's `--js-runtimes` flag.
+pub fn resolve_js_runtime_arg() -> Option<String> {
+    if let Some(deno) = resolve_binary("deno") {
+        return Some(format!("deno:{}", deno.display()));
+    }
+    if let Some(node) = resolve_binary("node") {
+        return Some(format!("node:{}", node.display()));
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let fallback_node = PathBuf::from(r"C:\Program Files\nodejs\node.exe");
+        if fallback_node.is_file() {
+            return Some(format!("node:{}", fallback_node.display()));
+        }
+    }
+    if let Some(bun) = resolve_binary("bun") {
+        return Some(format!("bun:{}", bun.display()));
     }
     None
 }

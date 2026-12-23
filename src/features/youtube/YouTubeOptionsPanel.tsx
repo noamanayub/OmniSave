@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowDown, Check, Download } from "lucide-react";
+import { AlertTriangle, ArrowDown, Check, Download, LogOut } from "lucide-react";
+import { siYoutube } from "simple-icons";
 
 import { VenomOptionGroup } from "../../shared/components/VenomOptionGroup";
 import type { DownloadJobItem } from "../../shared/types/media";
@@ -41,11 +42,17 @@ export function YouTubeOptionsPanel({
     selectedImageIndex, setSelectedImageIndex,
     selectedImageFormat, setSelectedImageFormat,
     isSavingImage, handleDownloadImage,
+    sessionStatus, isOpeningLogin, handleOpenYouTubeLogin, handleLogoutYouTube,
   } = yt;
 
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [accountAvatarFailed, setAccountAvatarFailed] = useState(false);
   const [buttonPhase, setButtonPhase] = useState<ButtonPhase>("idle");
   const [trackedJobId, setTrackedJobId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAccountAvatarFailed(false);
+  }, [sessionStatus.avatarUrl]);
 
   useEffect(() => {
     setAvatarFailed(false);
@@ -87,7 +94,82 @@ export function YouTubeOptionsPanel({
     }
   }, [latestJob, media, trackedJobId]);
 
-  if (!media) return null;
+  const accountAvatarSrc = !accountAvatarFailed ? sessionStatus.avatarUrl : null;
+  const accountDisplayName = sessionStatus.accountName || "YouTube Account";
+  const accountSubLabel = sessionStatus.handle || sessionStatus.email || "Signed in";
+
+  const loginCard = (
+    <Section title="YouTube Login">
+      {sessionStatus.loggedIn ? (
+        <div className="flex items-center justify-between gap-2.5 rounded-xl bg-[var(--surface-subtle)] p-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="relative h-9 w-9 shrink-0">
+              {accountAvatarSrc ? (
+                <img
+                  src={accountAvatarSrc}
+                  alt={accountDisplayName}
+                  referrerPolicy="no-referrer"
+                  onError={() => setAccountAvatarFailed(true)}
+                  className="h-9 w-9 rounded-full object-cover"
+                />
+              ) : (
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FF0000] text-white">
+                  <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+                    <path d={siYoutube.path} />
+                  </svg>
+                </div>
+              )}
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#FF0000] text-white ring-2 ring-[var(--surface-subtle)]"
+              >
+                <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 fill-current">
+                  <path d={siYoutube.path} />
+                </svg>
+              </span>
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-bold leading-tight text-[var(--text-primary)]">
+                {accountDisplayName}
+              </p>
+              <p className="truncate text-[10.5px] font-medium text-[var(--text-secondary)]">
+                {accountSubLabel}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogoutYouTube}
+            className="flex shrink-0 items-center gap-1 rounded-full bg-[var(--surface-card)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--text-primary)] transition hover:text-red-600 dark:hover:text-red-400"
+          >
+            <LogOut className="h-3 w-3" strokeWidth={2} />
+            <span>Sign Out</span>
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+            Sign in once if YouTube asks to verify your session or for age-restricted videos.
+          </p>
+          <button
+            type="button"
+            onClick={handleOpenYouTubeLogin}
+            disabled={isOpeningLogin}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F0F0F] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#242424] active:scale-95 disabled:opacity-60 dark:bg-white dark:text-[#0F0F0F] dark:hover:bg-neutral-200"
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-[#FF0000]" aria-hidden="true">
+              <path d={siYoutube.path} />
+            </svg>
+            <span>Sign in to YouTube</span>
+          </button>
+        </div>
+      )}
+    </Section>
+  );
+
+  if (!media) {
+    return <div className="flex flex-col gap-3">{loginCard}</div>;
+  }
 
   const avatarSrc = !avatarFailed ? media.channelAvatarUrl : null;
   const currentImage = media.imageAssets[selectedImageIndex] ?? media.imageAssets[0];
@@ -143,13 +225,12 @@ export function YouTubeOptionsPanel({
           type="button"
           onClick={() => handleStartMediaDownload()}
           disabled={buttonPhase === "downloading"}
-          className={`group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-full px-6 py-3 text-sm font-bold transition-all duration-300 active:scale-95 disabled:cursor-wait ${
-            buttonPhase === "success"
-              ? "bg-emerald-600 text-white shadow-[0_10px_24px_rgba(5,150,105,0.34)]"
-              : buttonPhase === "failed"
-                ? "animate-btn-glitch bg-red-600 text-white shadow-[0_10px_24px_rgba(220,38,38,0.34)]"
-                : "bg-[#0F0F0F] text-white shadow-[0_10px_24px_rgba(15,15,15,0.26)] hover:bg-[#222222] dark:bg-white dark:text-[#0F0F0F] dark:hover:bg-neutral-200"
-          }`}
+          className={`group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-full px-6 py-3 text-sm font-bold transition-all duration-300 active:scale-95 disabled:cursor-wait ${buttonPhase === "success"
+            ? "bg-emerald-600 text-white shadow-[0_10px_24px_rgba(5,150,105,0.34)]"
+            : buttonPhase === "failed"
+              ? "animate-btn-glitch bg-red-600 text-white shadow-[0_10px_24px_rgba(220,38,38,0.34)]"
+              : "bg-[#0F0F0F] text-white shadow-[0_10px_24px_rgba(15,15,15,0.26)] hover:bg-[#222222] dark:bg-white dark:text-[#0F0F0F] dark:hover:bg-neutral-200"
+            }`}
         >
           {buttonPhase === "downloading" && (
             <span
@@ -222,9 +303,8 @@ export function YouTubeOptionsPanel({
                       className="rounded-xl bg-[var(--surface-subtle)] px-2.5 py-2 text-left text-[12px] font-semibold transition-colors duration-300 hover:bg-[#0F0F0F]/10 dark:hover:bg-white/10"
                     >
                       <span
-                        className={`relative z-20 transition-colors duration-500 ${
-                          selected ? "text-white dark:text-[#0F0F0F]" : "text-[var(--text-primary)]"
-                        }`}
+                        className={`relative z-20 transition-colors duration-500 ${selected ? "text-white dark:text-[#0F0F0F]" : "text-[var(--text-primary)]"
+                          }`}
                       >
                         {asset.label}
                       </span>
@@ -253,11 +333,10 @@ export function YouTubeOptionsPanel({
                       className="rounded-xl bg-[var(--surface-subtle)] py-1.5 text-[11px] font-bold uppercase transition-colors duration-300"
                     >
                       <span
-                        className={`relative z-20 transition-colors duration-500 ${
-                          selected
-                            ? "text-white dark:text-[#0F0F0F]"
-                            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                        }`}
+                        className={`relative z-20 transition-colors duration-500 ${selected
+                          ? "text-white dark:text-[#0F0F0F]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                          }`}
                       >
                         {fmt}
                       </span>
@@ -291,16 +370,14 @@ export function YouTubeOptionsPanel({
                     >
                       <div className="relative z-20">
                         <div
-                          className={`text-[13px] font-bold transition-colors duration-500 ${
-                            selected ? "text-white dark:text-[#0F0F0F]" : "text-[var(--text-primary)]"
-                          }`}
+                          className={`text-[13px] font-bold transition-colors duration-500 ${selected ? "text-white dark:text-[#0F0F0F]" : "text-[var(--text-primary)]"
+                            }`}
                         >
                           {fmt.height}p
                         </div>
                         <div
-                          className={`text-[10px] transition-colors duration-500 ${
-                            selected ? "text-white/80 dark:text-[#0F0F0F]/75" : "text-[var(--text-secondary)]"
-                          }`}
+                          className={`text-[10px] transition-colors duration-500 ${selected ? "text-white/80 dark:text-[#0F0F0F]/75" : "text-[var(--text-secondary)]"
+                            }`}
                         >
                           {fmt.label.replace(`${fmt.height}p`, "").trim() || (fmt.fps ? `${Math.round(fmt.fps)} fps` : " ")}
                         </div>
@@ -330,11 +407,10 @@ export function YouTubeOptionsPanel({
                       className="flex-1 rounded-full bg-[var(--surface-subtle)] py-1.5 text-[11px] font-bold transition-colors duration-300"
                     >
                       <span
-                        className={`relative z-20 transition-colors duration-500 ${
-                          selected
-                            ? "text-white dark:text-[#0F0F0F]"
-                            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                        }`}
+                        className={`relative z-20 transition-colors duration-500 ${selected
+                          ? "text-white dark:text-[#0F0F0F]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                          }`}
                       >
                         {c.label}
                       </span>
@@ -382,16 +458,14 @@ export function YouTubeOptionsPanel({
                     >
                       <div className="relative z-20">
                         <div
-                          className={`text-[13px] font-bold transition-colors duration-500 ${
-                            selected ? "text-white dark:text-[#0F0F0F]" : "text-[var(--text-primary)]"
-                          }`}
+                          className={`text-[13px] font-bold transition-colors duration-500 ${selected ? "text-white dark:text-[#0F0F0F]" : "text-[var(--text-primary)]"
+                            }`}
                         >
                           {fmt.label}
                         </div>
                         <div
-                          className={`text-[10px] transition-colors duration-500 ${
-                            selected ? "text-white/80 dark:text-[#0F0F0F]/75" : "text-[var(--text-secondary)]"
-                          }`}
+                          className={`text-[10px] transition-colors duration-500 ${selected ? "text-white/80 dark:text-[#0F0F0F]/75" : "text-[var(--text-secondary)]"
+                            }`}
                         >
                           {fmt.detail}
                         </div>
@@ -409,13 +483,15 @@ export function YouTubeOptionsPanel({
                 type="checkbox"
                 checked={embedThumbnail}
                 onChange={(e) => setEmbedThumbnail(e.target.checked)}
-                className="h-4 w-4 accent-[var(--accent)]"
+                className="h-4 w-4 accent-[#2952E3]"
               />
               <span>Add cover picture and song details</span>
             </label>
           </Section>
         </>
       )}
+
+      {loginCard}
     </div>
   );
 }

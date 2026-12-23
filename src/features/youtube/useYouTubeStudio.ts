@@ -1,10 +1,15 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   downloadImageAsset,
+  getYouTubeSessionStatus,
   inspectMediaUrl,
+  logoutYouTubeSession,
+  openYouTubeLogin,
   prepareLocalPlayback,
+  saveTextFile,
   startDownload,
+  subscribeYouTubeSession,
   toPlayableSource,
 } from "../../shared/services/tauriBridge";
 import type {
@@ -13,6 +18,7 @@ import type {
   ImageAsset,
   MediaInfo,
   StudioModeTab,
+  YouTubeSessionStatus,
 } from "../../shared/types/media";
 import { friendlyError } from "../../shared/utils/friendlyError";
 
@@ -42,6 +48,61 @@ export function useYouTubeStudio({ outputDir, setJobs, showToast, onShowStudio, 
   const [selectedImageFormat, setSelectedImageFormat] = useState<"jpg" | "png" | "webp" | "avif">("jpg");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [isSavingImage, setIsSavingImage] = useState(false);
+  const [sessionStatus, setSessionStatus] = useState<YouTubeSessionStatus>({ loggedIn: false });
+  const [isOpeningLogin, setIsOpeningLogin] = useState(false);
+  const urlInputRef = useRef("");
+
+  useEffect(() => {
+    urlInputRef.current = urlInput;
+  }, [urlInput]);
+
+  useEffect(() => {
+    let unlisten: (() => void) | null = null;
+    getYouTubeSessionStatus()
+      .then((status) => setSessionStatus(status))
+      .catch(() => {});
+
+    subscribeYouTubeSession((status) => {
+      setSessionStatus(status);
+      if (status.loggedIn) {
+        showToast("Signed in to YouTube inside OmniSave");
+        if (urlInputRef.current.trim()) {
+          void handleInspect(urlInputRef.current.trim());
+        }
+      }
+    })
+      .then((fn) => {
+        unlisten = fn;
+      })
+      .catch(() => {});
+
+    return () => {
+      unlisten?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleOpenYouTubeLogin = async () => {
+    setIsOpeningLogin(true);
+    try {
+      await openYouTubeLogin();
+      showToast("Sign in inside the YouTube window. OmniSave will connect automatically.");
+    } catch (err) {
+      showToast(friendlyError(err), "error");
+    } finally {
+      setIsOpeningLogin(false);
+    }
+  };
+
+  const handleLogoutYouTube = async () => {
+    try {
+      const status = await logoutYouTubeSession();
+      setSessionStatus(status);
+      showToast("Signed out of YouTube");
+    } catch (err) {
+      showToast(friendlyError(err), "error");
+    }
+  };
 
   const [localPlayback, setLocalPlayback] = useState<{
     src: string;
@@ -86,6 +147,34 @@ export function useYouTubeStudio({ outputDir, setJobs, showToast, onShowStudio, 
       setInspectError(message);
     } finally {
       setIsInspecting(false);
+    }
+  };
+
+  const handleCopyText = async (text: string, label: string) => {
+    if (!text.trim()) {
+      showToast(`No ${label.toLowerCase()} available to copy`, "info");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(`Copied ${label}`);
+    } catch {
+      showToast(`Could not copy ${label}`, "error");
+    }
+  };
+
+  const handleSaveText = async (content: string, stem: string, label: string) => {
+    if (!content.trim()) {
+      showToast(`No ${label.toLowerCase()} available to save`, "info");
+      return;
+    }
+    try {
+      const savedPath = await saveTextFile(outputDir, stem, content);
+      onFeedback?.("success");
+      showToast(`Saved ${label.toLowerCase()} to ${savedPath.split(/[\\/]/).pop()}`);
+    } catch (err) {
+      onFeedback?.("failed");
+      showToast(friendlyError(err), "error");
     }
   };
 
@@ -259,7 +348,8 @@ export function useYouTubeStudio({ outputDir, setJobs, showToast, onShowStudio, 
     selectedImageIndex, setSelectedImageIndex,
     localPlayback,
     handleInspect, handlePasteFromClipboard, handleStartMediaDownload,
-    handleDownloadImage, handlePlayLocalFile,
+    handleDownloadImage, handlePlayLocalFile, handleCopyText, handleSaveText,
+    sessionStatus, isOpeningLogin, handleOpenYouTubeLogin, handleLogoutYouTube,
     effectiveVideoSrc, effectiveAudioSrc, effectiveTitle, effectiveArtist, effectiveArtwork,
   };
 }

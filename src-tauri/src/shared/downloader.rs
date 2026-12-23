@@ -10,6 +10,7 @@ use tokio::process::Command;
 use tokio::sync::Mutex;
 
 use crate::shared::binaries::{configure_background_command, resolve_binary};
+use crate::shared::image_assets::sanitize_filename;
 use crate::shared::models::{DownloadMode, DownloadProgressEvent, DownloadRequest};
 
 #[derive(Default)]
@@ -95,6 +96,12 @@ fn target_extension(req: &DownloadRequest) -> String {
 pub fn build_unique_output_template(req: &DownloadRequest) -> String {
     let tag = build_mode_tag(req);
     let ext = target_extension(req);
+    // Pinterest files are direct CDN links whose own title is only a hash, so use the pin title.
+    let name = if req.url.contains("pinimg.com/") && !req.title.trim().is_empty() {
+        sanitize_filename(&req.title).replace(['%', '$'], "_")
+    } else {
+        "%(title).95B".to_string()
+    };
     let out_dir = PathBuf::from(&req.output_dir);
 
     let existing_names: Vec<String> = std::fs::read_dir(&out_dir)
@@ -112,22 +119,23 @@ pub fn build_unique_output_template(req: &DownloadRequest) -> String {
     let has_base_conflict = existing_names.iter().any(|name| name.ends_with(&base_marker));
 
     if !has_base_conflict {
-        return format!("%(title).95B [%(id)s] {tag}.%(ext)s");
+        return format!("{name} [%(id)s] {tag}.%(ext)s");
     }
 
     for n in 2..=999u32 {
         let numbered_marker = format!(" {tag} ({n}).{ext}").to_ascii_lowercase();
         if !existing_names.iter().any(|name| name.ends_with(&numbered_marker)) {
-            return format!("%(title).95B [%(id)s] {tag} ({n}).%(ext)s");
+            return format!("{name} [%(id)s] {tag} ({n}).%(ext)s");
         }
     }
 
-    format!("%(title).90B [%(id)s] {tag} {}.%(ext)s", req.job_id)
+    format!("{name} [%(id)s] {tag} {}.%(ext)s", req.job_id)
 }
 
-pub fn build_yt_dlp_args(
+pub fn build_yt_dlp_args_with_cookies(
     req: &DownloadRequest,
     ffmpeg_location: Option<&str>,
+    yt_cookie_file: Option<&Path>,
 ) -> Vec<String> {
     let output_template = build_unique_output_template(req);
     let mut args = vec![
@@ -152,6 +160,14 @@ pub fn build_yt_dlp_args(
     }
 
     let lower_url = req.url.to_ascii_lowercase();
+    let is_youtube_url = lower_url.contains("youtube.com") || lower_url.contains("youtu.be");
+    if is_youtube_url {
+        if let Some(js_rt) = crate::shared::binaries::resolve_js_runtime_arg() {
+            args.push("--js-runtimes".to_string());
+            args.push(js_rt);
+        }
+    }
+
     if (lower_url.contains("instagram.com") || lower_url.contains("instagr.am"))
         && crate::instagram::session::has_saved_session()
     {
@@ -161,6 +177,11 @@ pub fn build_yt_dlp_args(
                 .to_string_lossy()
                 .to_string(),
         );
+    } else if is_youtube_url {
+        if let Some(cp) = yt_cookie_file {
+            args.push("--cookies".to_string());
+            args.push(cp.to_string_lossy().to_string());
+        }
     }
 
     match req.mode {
@@ -244,6 +265,14 @@ pub fn build_yt_dlp_args(
 
     args.push(req.url.clone());
     args
+}
+
+#[cfg(test)]
+pub fn build_yt_dlp_args(
+    req: &DownloadRequest,
+    ffmpeg_location: Option<&str>,
+) -> Vec<String> {
+    build_yt_dlp_args_with_cookies(req, ffmpeg_location, None)
 }
 
 fn is_missing_metric(val: &str) -> bool {
@@ -393,6 +422,7 @@ pub fn resolve_existing_downloaded_file(
     best_match.map(|(_, _, p)| p.to_string_lossy().to_string())
 }
 
+/// Emits progress and completion; the caller reports an `Err` to the UI as the failed event.
 pub async fn run_download_job(
     app: AppHandle,
     manager: Arc<DownloadManager>,
@@ -423,7 +453,19 @@ pub async fn run_download_job(
         .and_then(|p| p.parent())
         .map(|d| d.to_string_lossy().to_string());
 
-    let args = build_yt_dlp_args(&req, ffmpeg_loc_str.as_deref());
+    let lower_url = req.url.to_ascii_lowercase();
+    // Use a disposable snapshot so yt-dlp cannot strip auth cookies from the master jar.
+    let _temp_yt_cookies = if lower_url.contains("youtube.com") || lower_url.contains("youtu.be") {
+        crate::youtube::session::create_temp_cookie_snapshot()
+    } else {
+        None
+    };
+
+    let args = build_yt_dlp_args_with_cookies(
+        &req,
+        ffmpeg_loc_str.as_deref(),
+        _temp_yt_cookies.as_ref().map(|t| t.path()),
+    );
 
     let _ = app.emit(
         "download-progress",
@@ -653,18 +695,6 @@ pub async fn run_download_job(
         } else {
             last_stderr
         };
-        let _ = app.emit(
-            "download-progress",
-            DownloadProgressEvent {
-                job_id: req.job_id,
-                status: "failed".to_string(),
-                percent: 0.0,
-                speed: "".to_string(),
-                eta: "".to_string(),
-                file_path: None,
-                message: Some(msg.clone()),
-            },
-        );
         Err(msg)
     }
 }
@@ -723,6 +753,14 @@ mod tests {
         assert_eq!(speed, "5.20MiB/s");
         assert_eq!(eta, "00:12");
         assert_eq!(status, "downloading");
+    }
+
+    #[test]
+    fn pinterest_files_are_named_after_the_pin_title() {
+        let mut req = sample_request(DownloadMode::VideoWithAudio);
+        req.url = "https://v1.pinimg.com/videos/mc/720p/a.mp4".to_string();
+        req.title = "50% off: $HOME ideas".to_string();
+        assert!(build_unique_output_template(&req).starts_with("50_ off_ _HOME ideas [%(id)s] "));
     }
 
     #[test]
