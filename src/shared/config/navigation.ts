@@ -1,4 +1,4 @@
-import { Clapperboard, Cpu, Download, Settings, type LucideIcon } from "lucide-react";
+import { Barcode, Clapperboard, Cpu, Download, FileCode2, FileOutput, Files, Lock, Minimize2, PenLine, QrCode, ScanLine, ScanSearch, Settings, ShieldCheck, Sparkles, Type, Wand2, type LucideIcon } from "lucide-react";
 import {
   siDailymotion,
   siFacebook,
@@ -29,6 +29,23 @@ export type NavSection =
   | "threads"
   | "twitch"
   | "dailymotion"
+  // Text Tools
+  | "text_styler"
+  | "text_tools"
+  | "text_markdown"
+  | "text_crypto"
+  // Barcodes
+  | "barcode_qr"
+  | "barcode_linear"
+  | "barcode_dynamic"
+  | "barcode_tools"
+  // File Tools (features/file-tools)
+  | "file_compress"
+  | "pdf_convert"
+  | "pdf_organize"
+  | "pdf_edit"
+  | "pdf_protect"
+  | "pdf_smart"
   // Tools
   | "offline_ai"
   | "video_generation"
@@ -70,7 +87,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: "tiktok", label: "TikTok", ...brand(siTiktok), ready: false },
       { id: "facebook", label: "Facebook", ...brand(siFacebook), ready: false },
       { id: "x_twitter", label: "X (Twitter)", ...brand(siX), ready: false },
-      { id: "pinterest", label: "Pinterest", ...brand(siPinterest), ready: false },
+      { id: "pinterest", label: "Pinterest", ...brand(siPinterest), ready: true },
       { id: "vimeo", label: "Vimeo", ...brand(siVimeo), ready: false },
       { id: "reddit", label: "Reddit", ...brand(siReddit), ready: false },
       { id: "snapchat", label: "Snapchat", ...brand(siSnapchat), ready: false },
@@ -85,6 +102,83 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: "threads", label: "Threads", ...brand(siThreads), ready: false },
       { id: "twitch", label: "Twitch", ...brand(siTwitch), ready: false },
       { id: "dailymotion", label: "Dailymotion", ...brand(siDailymotion), ready: false },
+    ],
+  },
+  {
+    label: "Text",
+    items: [
+      {
+        id: "text_styler",
+        label: "Text Styler",
+        icon: Type,
+        tile: "linear-gradient(135deg,#2952E3,#4F7BFF)",
+        ready: true,
+      },
+      {
+        id: "text_tools",
+        label: "Text Utilities",
+        icon: Wand2,
+        tile: "linear-gradient(135deg,#FF5238,#C41227)",
+        ready: true,
+      },
+      {
+        id: "text_markdown",
+        label: "Markdown",
+        icon: FileCode2,
+        tile: "linear-gradient(135deg,#134E5E,#0B111E)",
+        ready: true,
+      },
+      {
+        id: "text_crypto",
+        label: "Cryptography",
+        icon: Lock,
+        tile: "linear-gradient(135deg,#7C3AED,#4F46E5)",
+        ready: true,
+      },
+    ],
+  },
+  {
+    label: "Barcodes",
+    items: [
+      {
+        id: "barcode_qr",
+        label: "QR Codes",
+        icon: QrCode,
+        tile: "linear-gradient(135deg,#0F172A,#2563EB)",
+        ready: true,
+      },
+      {
+        id: "barcode_linear",
+        label: "1D Barcodes",
+        icon: Barcode,
+        tile: "linear-gradient(135deg,#059669,#0D9488)",
+        ready: true,
+      },
+      {
+        id: "barcode_dynamic",
+        label: "Dynamic Codes",
+        icon: ScanLine,
+        tile: "linear-gradient(135deg,#E11D2E,#FF5238)",
+        ready: true,
+      },
+      {
+        id: "barcode_tools",
+        label: "Code Tools",
+        icon: ScanSearch,
+        tile: "linear-gradient(135deg,#7C3AED,#DB2777)",
+        ready: true,
+      },
+    ],
+  },
+  {
+    label: "File Tools",
+    items: [
+      { id: "file_compress", label: "Compressor", icon: Minimize2, tile: "linear-gradient(135deg,#1E6BFF,#0B3FB0)", ready: true },
+      { id: "pdf_convert", label: "PDF Converter", icon: FileOutput, tile: "linear-gradient(135deg,#E11D2E,#8F0F1B)", ready: true },
+      { id: "pdf_organize", label: "Organize PDF", icon: Files, tile: "linear-gradient(135deg,#134E5E,#2A7F93)", ready: true },
+      { id: "pdf_edit", label: "Edit PDF", icon: PenLine, tile: "linear-gradient(135deg,#D9680B,#F59E4C)", ready: true },
+      { id: "pdf_protect", label: "Protect & Repair", icon: ShieldCheck, tile: "linear-gradient(135deg,#059669,#065F46)", ready: true },
+      { id: "pdf_smart", label: "Smart PDF", icon: Sparkles, tile: "linear-gradient(135deg,#7C3AED,#4F46E5)", ready: true },
     ],
   },
   {

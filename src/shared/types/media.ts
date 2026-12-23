@@ -37,6 +37,8 @@ export interface MediaInfo {
   id: string;
   url: string;
   title: string;
+  description: string;
+  keywords: string[];
   channelName: string;
   channelUrl?: string | null;
   durationSeconds?: number | null;
@@ -84,7 +86,7 @@ export interface DownloadJobItem {
   channelName: string;
   thumbnailUrl?: string | null;
   modeLabel: string;
-  mediaType: "video" | "audio" | "image";
+  mediaType: "video" | "audio" | "image" | "document";
   status: "starting" | "downloading" | "processing" | "completed" | "failed";
   percent: number;
   speed: string;
@@ -94,10 +96,13 @@ export interface DownloadJobItem {
   createdAt: number;
 }
 
+export type ImageFormat = "jpg" | "png" | "webp" | "avif";
+
 export interface ImageDownloadRequest {
   url: string;
   fileStem: string;
-  targetFormat: "jpg" | "png" | "webp" | "avif";
+  /** "gif" keeps an animated file unchanged. */
+  targetFormat: ImageFormat | "gif";
   outputDir: string;
 }
 
@@ -151,6 +156,14 @@ export interface InstagramHighlight {
   url: string;
 }
 
+export interface YouTubeSessionStatus {
+  loggedIn: boolean;
+  accountName?: string | null;
+  handle?: string | null;
+  email?: string | null;
+  avatarUrl?: string | null;
+}
+
 export interface InstagramSessionStatus {
   loggedIn: boolean;
   userId?: string | null;
@@ -195,4 +208,51 @@ export interface InstagramInfo {
   thumbnailUrl?: string | null;
   posts: InstagramPostItem[];
   notice?: string | null;
+}
+
+export type PinterestModeTab = "videos" | "images" | "boards" | "profile";
+
+export interface PinterestItem {
+  id: string;
+  isVideo: boolean;
+  thumbnailUrl?: string | null;
+  mediaUrl: string;
+  caption: string;
+  width?: number | null;
+  height?: number | null;
+}
+
+export interface PinterestBoard {
+  id: string;
+  name: string;
+  url: string;
+  coverUrl?: string | null;
+  pinCount?: number | null;
+}
+
+export interface PinterestProfile {
+  username: string;
+  fullName: string;
+  bio: string;
+  websiteUrl?: string | null;
+  dpUrl?: string | null;
+  coverUrl?: string | null;
+  followers?: number | null;
+  following?: number | null;
+  pinCount?: number | null;
+}
+
+export interface PinterestInfo {
+  kind: "pin" | "board" | "profile";
+  url: string;
+  title: string;
+  caption: string;
+  profile: PinterestProfile;
+  items: PinterestItem[];
+  boards: PinterestBoard[];
+  notice?: string | null;
+}
+
+export interface PinterestSessionStatus {
+  loggedIn: boolean;
 }

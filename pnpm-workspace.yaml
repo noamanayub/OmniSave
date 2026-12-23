@@ -1,2 +1,6 @@
 allowBuilds:
   esbuild: true
+  tesseract.js: false
+overrides:
+  # pptxgenjs asks for a version with known infinite loop bugs.
+  image-size: ">=2.0.3"
