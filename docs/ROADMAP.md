@@ -16,8 +16,10 @@ This roadmap tracks completed milestones and upcoming features. Contributors are
 - Shared `UrlSearchBar` and colored Venom `PageTabs` consistency across platforms, automatic local preview caching in `VideoPlayer`, UTF-8 `yt-dlp` playback recovery, and **Lenis** smooth scrolling.
 
 ## v1.2 (Multi-Platform Expansion & Cross-Platform Builds)
+- **Pinterest Studio** (done): video and idea pins, images, GIFs, captions, boards, profiles and in-app login (`src/features/pinterest/`, `src-tauri/src/pinterest/`).
+- **File Tools** (done): compressor, PDF converter, organizer, editor, protection and smart PDF tools (`src/features/file-tools/`, `src-tauri/src/file_tools.rs`).
 - TikTok video and audio studio (`src/features/tiktok/`, `src-tauri/src/tiktok/`).
-- X (Twitter), Facebook, Snapchat, LinkedIn, Reddit, Twitch, Vimeo, Pinterest, Threads, and Dailymotion studios.
+- X (Twitter), Facebook, Snapchat, LinkedIn, Reddit, Twitch, Vimeo, Threads, and Dailymotion studios.
 - Playlist and batch queue downloading with pause/resume support.
 - macOS (`.dmg`) and Linux (`.AppImage` / `.deb`) automated GitHub Release builds.
 - Built-in `yt-dlp` one-click updater inside Settings.

@@ -15,8 +15,10 @@ Fast, native desktop media studio built with **Rust**, **Tauri v2**, **React 19*
 | :--- | :--- | :--- |
 | **YouTube** | Ready | 4K MP4 + AAC audio, Shorts, Live DVR, MP3/M4A/OPUS/WAV/FLAC, Video Only, Thumbnails, Channel DP & Banner |
 | **Instagram** | Ready | Reels + Cover Image, Single & Carousel Posts, Captions (.txt / copy), Profile DP, Full Bio + Business Links/Emails/Phones, Live Stories, Highlights, In-App Instagram Login (for private accounts you follow) |
+| **Pinterest** | Ready | Video Pins (MP4 + audio), Idea Pin pages, Original Images & GIFs, Captions (.txt / copy), Whole Boards, Profile DP, Cover & Bio, In-App Pinterest Login (for secret boards) |
+| **File Tools** | Ready | Compress PDF, images & video, convert to and from PDF, merge, split, edit, sign, redact, protect, OCR, compare, summarize & translate. Office conversions use Microsoft Office or LibreOffice, summaries and translations use a local Ollama model |
 | **TikTok, X (Twitter), Facebook, Snapchat** | Planned (v1.2) | Open for contributors (see [docs/ROADMAP.md](docs/ROADMAP.md)) |
-| **LinkedIn, Reddit, Twitch, Vimeo, Pinterest, Threads, Dailymotion** | Planned (v1.2) | Open for contributors (see [CONTRIBUTING.md](CONTRIBUTING.md)) |
+| **LinkedIn, Reddit, Twitch, Vimeo, Threads, Dailymotion** | Planned (v1.2) | Open for contributors (see [CONTRIBUTING.md](CONTRIBUTING.md)) |
 | **Offline Local AI (Whisper, Candle, ONNX)** | Host Ready (v2.0) | Extensible Rust `LocalModelRegistry` ready for local weights |
 
 ## Key Features

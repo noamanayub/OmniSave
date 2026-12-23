@@ -2,6 +2,21 @@
 
 All notable changes to **OmniSave** are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Pinterest Studio** supporting video pins, multi-page idea pins, original images, animated GIFs, captions (copy and `.txt` export), whole boards, click-to-play previews inside boards, profile DP, cover and bio, plus in-app Pinterest Login for secret boards.
+- **File Tools** sidebar group with six pages: Compressor (PDF, image, video with a percentage slider), PDF Converter (PDF to Word, PowerPoint, Excel, JPG, PNG, WEBP, Markdown and PDF/A; images, scans, Office files and web pages to PDF), Organize PDF (merge, split, organize, rotate), Edit PDF (edit, sign, watermark, page numbers, crop, redact, forms), Protect & Repair, and Smart PDF (OCR, compare, summarize, translate). Results show their size first and are saved only when you press Download.
+- **Tools & AI Models** in Settings: shows which optional tools each feature needs, detects the system and memory, recommends an AI model, and gives an install script for Windows, macOS or Linux. Features whose tools are missing explain what to add instead of failing.
+- **Sidebar** settings: checkboxes per category and feature to show or hide them.
+
+### Changed
+- The Instagram start screen now shows one panel per tab in Instagram's colors, and clicking a panel opens its tab. Pinterest shows a headline for the open tab, framed by a wall of art-print pins.
+- The Instagram download button, login card, image format picker, text actions and media grid are now shared components.
+
+### Fixed
+- Downloads that cannot start (for example when `yt-dlp` or FFmpeg is missing) now show as failed instead of staying on "Starting".
+
 ## [1.1.0] - 2026-12-10
 
 ### Added
